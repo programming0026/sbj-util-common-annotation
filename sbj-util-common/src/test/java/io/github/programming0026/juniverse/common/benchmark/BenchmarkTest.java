@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,21 +21,36 @@ import static org.mockito.Mockito.when;
  */
 class BenchmarkTest {
 
+	/**
+	 * Class with {@code @Benchmark} that excludes a method named by a placeholder.
+	 */
 	@Benchmark(excludeMethods = {"${skip}"})
-	static class Annotated {
+	private static class Annotated {
 	}
 
+	/**
+	 * Class with {@code @Benchmark} that excludes no method and does not measure the memory.
+	 */
 	@Benchmark(includeMemory = false)
-	static class NoExclusions {
+	private static class NoExclusions {
 	}
 
-	static class Plain {
+	/**
+	 * Class without the annotation, which must not be measured.
+	 */
+	private static class Plain {
 	}
 
+	/** Mock of the service that receives the metrics. */
 	private final BenchmarkService service = mock(BenchmarkService.class);
+	/** Environment that gives the value of the placeholder of the annotation. */
 	private final MockEnvironment environment = new MockEnvironment().withProperty("skip", "ignored");
+	/** The aspect under test. */
 	private final BenchmarkAspect aspect = new BenchmarkAspect(service, environment);
 
+	/**
+	 * Builds a join point that calls the given method of the target and returns "result".
+	 */
 	private ProceedingJoinPoint joinPoint(Object target, String method) throws Throwable {
 		ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
 		Signature signature = mock(Signature.class);
@@ -65,7 +81,7 @@ class BenchmarkTest {
 	void measuresClassLevelAnnotation() throws Throwable {
 		assertThat(aspect.measureAnnotatedClass(joinPoint(new Annotated(), "run"))).isEqualTo("result");
 		assertThat(aspect.measureAnnotatedClass(joinPoint(new NoExclusions(), "run"))).isEqualTo("result");
-		verify(service, org.mockito.Mockito.times(2)).printMetric(any());
+		verify(service, times(2)).printMetric(any());
 	}
 
 	/**

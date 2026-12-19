@@ -22,10 +22,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class TraceTest {
 
+	/**
+	 * Configuration whose header name comes from a placeholder.
+	 */
 	@EnableTrace(traceName = "${trace.header}")
-	static class App {
+	private static class App {
 	}
 
+	/**
+	 * Leaves the MDC empty after each test.
+	 */
 	@AfterEach
 	void clean() {
 		MDC.clear();

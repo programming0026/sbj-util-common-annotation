@@ -17,37 +17,71 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class AnnotationPlaceholderResolverTest {
 
+	/** Resolver that replaces the placeholder with VALUE. */
 	private static final UnaryOperator<String> UPPER = text -> text.replace("${name}", "VALUE");
 
+	/**
+	 * Annotation with a text, which is nested in another one.
+	 */
 	@Retention(RetentionPolicy.RUNTIME)
 	@interface Inner {
+		/**
+		 * The text, which may have placeholders.
+		 */
 		String text() default "";
 	}
 
+	/**
+	 * Annotation with texts, a number and nested annotations.
+	 */
 	@Retention(RetentionPolicy.RUNTIME)
 	@interface Outer {
+		/**
+		 * The text, which may have placeholders.
+		 */
 		String text() default "";
 
+		/**
+		 * Several texts.
+		 */
 		String[] texts() default {};
 
+		/**
+		 * A number, which is not text and must stay as it is.
+		 */
 		int number() default 7;
 
+		/**
+		 * A nested annotation.
+		 */
 		Inner inner() default @Inner;
 
+		/**
+		 * An array of nested annotations.
+		 */
 		Inner[] inners() default {};
 	}
 
+	/**
+	 * Class with an {@code @Outer} that has placeholders at every level.
+	 */
 	@Outer(text = "a-${name}", texts = {"${name}", "plain"}, number = 3,
 			inner = @Inner(text = "${name}!"), inners = {@Inner(text = "x${name}")})
-	static class Annotated {
+	private static class Annotated {
 	}
 
+	/**
+	 * Class with a placeholder in the excluded methods of {@code @Benchmark}.
+	 */
 	@Benchmark(excludeMethods = {"${name}"})
-	static class Benchmarked {
+	private static class Benchmarked {
 	}
 
+	/**
+	 * Class with a placeholder in the title of {@code @EnableSwagger}.
+	 */
 	@EnableSwagger(title = "${name}")
-	static class Swagger {
+	private static class Swagger {
 	}
 
 	/**

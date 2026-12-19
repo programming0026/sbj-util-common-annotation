@@ -36,21 +36,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class CustomerApiTest {
 
+    /** JSON of a customer, with its name, email and tax id. */
     private static final String BODY =
             """
             {"name":"%s","email":"%s","taxId":"%s"}
             """;
 
+    /** Client that calls the application without a server. */
     @Autowired
     private MockMvc mockMvc;
 
+    /** Title of the API, as the configuration gives it. */
     @Value("${swagger.title}")
     private String title;
 
+    /**
+     * Builds the JSON of a customer with the given name and email.
+     */
     private String customer(String name, String email) {
         return BODY.formatted(name, email, "TOAA800101ABC");
     }
 
+    /**
+     * Creates a customer through the API and gives back its id.
+     */
     private long create(String email) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
                 .content(customer("Ana", email))).andExpect(status().isCreated()).andReturn();
@@ -58,6 +67,9 @@ class CustomerApiTest {
         return id.longValue();
     }
 
+    /**
+     * Creates, reads, updates, lists and deletes a customer, and checks that it is gone afterwards.
+     */
     @Test
     void crudFlow() throws Exception {
         long id = create("crud@example.com");
@@ -74,6 +86,9 @@ class CustomerApiTest {
         mockMvc.perform(get("/api/customers/" + id)).andExpect(status().isNotFound());
     }
 
+    /**
+     * Returns the trace id of the client when it is safe, and replaces it with a generated one when it is not.
+     */
     @Test
     void traceIdIsReturnedAndRespectedWhenItIsSafe() throws Exception {
         mockMvc.perform(get("/api/customers").header("X-Trace-Id", "my-trace-1"))
@@ -83,6 +98,9 @@ class CustomerApiTest {
         assertThat(unsafe.getResponse().getHeader("X-Trace-Id")).isNotEqualTo("not safe!").hasSize(36);
     }
 
+    /**
+     * Answers the errors with the problem detail format of the library, with the trace id of the request.
+     */
     @Test
     void errorsHaveTheFormatOfTheLibrary() throws Exception {
         mockMvc.perform(get("/api/customers/9999").header("X-Trace-Id", "t-404"))
@@ -95,6 +113,9 @@ class CustomerApiTest {
                 .andExpect(jsonPath("$.timestamp").isString());
     }
 
+    /**
+     * Answers 400 with one error for each invalid field.
+     */
     @Test
     void invalidDataIsAnsweredWithTheListOfErrors() throws Exception {
         mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
@@ -103,6 +124,9 @@ class CustomerApiTest {
                 .andExpect(jsonPath("$.errors.length()").value(3));
     }
 
+    /**
+     * Answers 409 when the email is already used, whatever its case.
+     */
     @Test
     void duplicatedEmailIsAConflict() throws Exception {
         create("dup@example.com");
@@ -112,6 +136,9 @@ class CustomerApiTest {
                 .andExpect(jsonPath("$.message").value("A customer with that email already exists"));
     }
 
+    /**
+     * Builds the OpenAPI document with the responses and the error schema of the examples file.
+     */
     @Test
     void theOpenApiDocumentHasTheExamplesOfTheFile() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
@@ -124,6 +151,9 @@ class CustomerApiTest {
                 .andExpect(jsonPath("$.components.schemas.ServiceErrorResponse").exists());
     }
 
+    /**
+     * Does not write the tax id, the token, the key or the authorization header in the logs.
+     */
     @Test
     void sensitiveDataDoesNotReachTheLogs() throws Exception {
         Logger logger = (Logger) LoggerFactory.getLogger("io.github.programming0026.juniverse.common.reqres");

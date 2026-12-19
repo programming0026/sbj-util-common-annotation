@@ -47,6 +47,9 @@ import static org.awaitility.Awaitility.await;
 		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AsyncRequestTest {
 
+	/**
+	 * Application with the annotations of the library that matter for asynchronous requests.
+	 */
 	@SpringBootConfiguration
 	@EnableAutoConfiguration
 	@EnableTrace
@@ -57,9 +60,15 @@ class AsyncRequestTest {
 	static class TestApp {
 	}
 
+	/**
+	 * Controller whose results are ready after the thread of the request has returned.
+	 */
 	@RestController
 	@RequestMapping("/late")
-	static class LateController {
+	private static class LateController {
+		/**
+		 * Answers with a result that another thread sets later.
+		 */
 		@GetMapping("/ok")
 		DeferredResult<Map<String, String>> ok() {
 			DeferredResult<Map<String, String>> result = new DeferredResult<>();
@@ -67,6 +76,9 @@ class AsyncRequestTest {
 			return result;
 		}
 
+		/**
+		 * Answers with an error that another thread sets later.
+		 */
 		@GetMapping("/conflict")
 		DeferredResult<String> conflict() {
 			DeferredResult<String> result = new DeferredResult<>();
@@ -75,21 +87,31 @@ class AsyncRequestTest {
 			return result;
 		}
 
+		/**
+		 * Answers with the result of a {@code Callable}, which runs in another thread.
+		 */
 		@GetMapping("/callable")
 		Callable<Map<String, String>> callable() {
 			return () -> Map.of("result", "callable");
 		}
 	}
 
+	/** Port of the embedded server. */
 	@LocalServerPort
 	private int port;
 
+	/** Client that calls the embedded server. */
 	private final HttpClient client = HttpClient.newHttpClient();
 
+	/** Logger of the request and response service, where the appender is attached. */
 	private Logger reqResLogger;
 
+	/** Appender that collects what the request and response service logs. */
 	private ListAppender<ILoggingEvent> logs;
 
+	/**
+	 * Starts to collect the logs of the request and response service.
+	 */
 	@BeforeEach
 	void captureLogs() {
 		logs = new ListAppender<>();
@@ -98,12 +120,18 @@ class AsyncRequestTest {
 		reqResLogger.addAppender(logs);
 	}
 
+	/**
+	 * Stops collecting the logs.
+	 */
 	@AfterEach
 	void releaseLogs() {
 		reqResLogger.detachAppender(logs);
 		logs.stop();
 	}
 
+	/**
+	 * Calls the server with a GET, and with a trace id header when one is given.
+	 */
 	private HttpResponse<String> get(String path, String traceId) throws IOException, InterruptedException {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
 				.timeout(Duration.ofSeconds(10));
@@ -113,6 +141,9 @@ class AsyncRequestTest {
 		return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	/**
+	 * Waits for the logged messages that start with the text, and gives them back.
+	 */
 	private List<String> messages(String start) {
 		return await().atMost(Duration.ofSeconds(5)).ignoreExceptions()
 				.until(() -> List.copyOf(logs.list).stream().map(ILoggingEvent::getFormattedMessage)

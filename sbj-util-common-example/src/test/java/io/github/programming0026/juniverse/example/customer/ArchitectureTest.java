@@ -15,40 +15,65 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    /** Package of the customer feature. */
     private static final String BASE = "io.github.programming0026.juniverse.example.customer";
+    /**
+     * Packages of the frameworks and of the library, which the domain and the application must not use.
+     */
     private static final String[] FRAMEWORKS = {
         "org.springframework..", "jakarta..", "com.fasterxml..", "tools.jackson..", "io.swagger..",
         "io.github.programming0026.juniverse.common.."
     };
 
+    /**
+     * Not meant to be created: JUnit only reads its rules.
+     */
     private ArchitectureTest() {
     }
 
+    /**
+     * The domain knows nothing of the application or the infrastructure.
+     */
     @ArchTest
     static final ArchRule DOMAIN_DOES_NOT_DEPEND_ON_OTHER_LAYERS = noClasses()
             .that().resideInAPackage(BASE + ".domain..")
             .should().dependOnClassesThat().resideInAnyPackage(BASE + ".application..", BASE + ".infrastructure..");
 
+    /**
+     * The domain does not use Spring, Jakarta, Jackson, Swagger or the library.
+     */
     @ArchTest
     static final ArchRule DOMAIN_HAS_NO_FRAMEWORK = noClasses()
             .that().resideInAPackage(BASE + ".domain..")
             .should().dependOnClassesThat().resideInAnyPackage(FRAMEWORKS);
 
+    /**
+     * The use cases know nothing of the web or the persistence.
+     */
     @ArchTest
     static final ArchRule APPLICATION_DOES_NOT_DEPEND_ON_INFRASTRUCTURE = noClasses()
             .that().resideInAPackage(BASE + ".application..")
             .should().dependOnClassesThat().resideInAPackage(BASE + ".infrastructure..");
 
+    /**
+     * The use cases do not use Spring, Jakarta, Jackson, Swagger or the library.
+     */
     @ArchTest
     static final ArchRule APPLICATION_HAS_NO_FRAMEWORK = noClasses()
             .that().resideInAPackage(BASE + ".application..")
             .should().dependOnClassesThat().resideInAnyPackage(FRAMEWORKS);
 
+    /**
+     * The web adapters do not use the persistence ones.
+     */
     @ArchTest
     static final ArchRule WEB_AND_PERSISTENCE_DO_NOT_KNOW_EACH_OTHER_1 = noClasses()
             .that().resideInAPackage(BASE + ".infrastructure.web..")
             .should().dependOnClassesThat().resideInAPackage(BASE + ".infrastructure.persistence..");
 
+    /**
+     * The persistence adapters do not use the web ones.
+     */
     @ArchTest
     static final ArchRule WEB_AND_PERSISTENCE_DO_NOT_KNOW_EACH_OTHER_2 = noClasses()
             .that().resideInAPackage(BASE + ".infrastructure.persistence..")

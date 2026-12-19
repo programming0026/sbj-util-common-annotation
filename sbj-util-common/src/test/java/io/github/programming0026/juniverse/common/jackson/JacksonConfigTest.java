@@ -18,21 +18,36 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class JacksonConfigTest {
 
+	/**
+	 * Configuration with the default options.
+	 */
 	@EnableJackson
-	static class Defaults {
+	private static class Defaults {
 	}
 
+	/**
+	 * Configuration with every option set to the opposite of its default.
+	 */
 	@EnableJackson(writeDatesAsTimestamps = true, failOnUnknownProperties = true,
 			failOnNullForPrimitives = false, acceptEmptyStringAsNull = false)
-	static class Inverted {
+	private static class Inverted {
 	}
 
-	record Dto(String name, String nothing, LocalDate date, Optional<String> maybe) {
+	/**
+	 * Data that the tests write and read.
+	 */
+	private record Dto(String name, String nothing, LocalDate date, Optional<String> maybe) {
 	}
 
-	record Primitive(int value) {
+	/**
+	 * Data with a primitive, to test the null values.
+	 */
+	private record Primitive(int value) {
 	}
 
+	/**
+	 * Builds the object mapper that the configuration of the given class creates.
+	 */
 	private ObjectMapper mapper(Class<?> source) {
 		JacksonConfig config = new JacksonConfig();
 		config.setEnvironment(new MockEnvironment());

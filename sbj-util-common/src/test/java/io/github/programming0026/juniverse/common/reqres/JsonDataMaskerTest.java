@@ -9,8 +9,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class JsonDataMaskerTest {
 
+	/** The masker under test. */
 	private final JsonDataMasker masker = new JsonDataMasker();
 
+	/**
+	 * Masks the given fields of a JSON text.
+	 */
 	private String mask(String json, String... fields) {
 		return masker.hideFields(json, fields);
 	}

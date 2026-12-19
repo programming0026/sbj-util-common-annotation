@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.lang.reflect.Constructor;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,8 +25,11 @@ import static org.mockito.Mockito.when;
  */
 class ErrorResponseSchemaTest {
 
+	/** The handler that makes the real error bodies. */
 	private final GlobalExceptionHandler handler = new GlobalExceptionHandler(ZoneId.of("UTC"));
+	/** Request that the handler reads the path from. */
 	private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/test");
+	/** The error schema under test. */
 	private final Schema<?> schema = ErrorResponseSchema.create(true);
 
 	/** The keys of the JSON body: Spring MVC writes the properties of the problem detail at the top level. */
@@ -33,7 +37,7 @@ class ErrorResponseSchemaTest {
 		assertThat(body.getDetail()).isNull();
 		assertThat(body.getInstance()).isNull();
 		assertThat(body.getType()).isIn(null, java.net.URI.create("about:blank"));
-		Set<String> keys = new java.util.HashSet<>(body.getProperties().keySet());
+		Set<String> keys = new HashSet<>(body.getProperties().keySet());
 		keys.add("status");
 		keys.add("title");
 		return keys;

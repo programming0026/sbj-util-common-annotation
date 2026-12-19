@@ -25,6 +25,9 @@ import static org.mockito.Mockito.verify;
  */
 class ReqResFilterTest {
 
+	/**
+	 * Builds the attributes of the annotation with the given maximum body size.
+	 */
 	private AnnotationAttributes attributes(Integer maxBodySize) {
 		AnnotationAttributes attributes = new AnnotationAttributes();
 		attributes.put("excludeUrls", new String[] {"docs"});
@@ -39,6 +42,9 @@ class ReqResFilterTest {
 		return attributes;
 	}
 
+	/**
+	 * Runs the filter over the request with a response that has the given body, and gives back what it sent to the service.
+	 */
 	private ReqResProperties run(Integer maxBodySize, MockHttpServletRequest request,
 			String responseBody) throws Exception {
 		ReqResService service = mock(ReqResService.class);
@@ -59,6 +65,9 @@ class ReqResFilterTest {
 		return captor.getValue();
 	}
 
+	/**
+	 * Builds a POST request that has the given body, in UTF-8.
+	 */
 	private MockHttpServletRequest request(String body) {
 		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/orders");
 		request.setQueryString("a=1");
@@ -115,6 +124,9 @@ class ReqResFilterTest {
 		assertThat(captor.getValue().hideResponseFields()).containsExactly("Password", "pin");
 	}
 
+	/**
+	 * Runs the filter over a request and a response with the given content types and bytes, and gives back the captured data.
+	 */
 	private ReqResProperties runWithBytes(String requestType, byte[] requestBytes, String responseType,
 			byte[] responseBytes) throws Exception {
 		ReqResService service = mock(ReqResService.class);
@@ -194,11 +206,8 @@ class ReqResFilterTest {
 	 */
 	@Test
 	void truncationDoesNotSplitACharacterOfSeveralBytes() throws Exception {
-		// Each "é" takes two bytes: the limit of 5 bytes falls in the middle of the third one
 		ReqResProperties twoBytes = run(5, request("ééééé"), "x");
-		// The emoji takes four bytes: the limit of 6 bytes falls in the middle of the second one
 		ReqResProperties fourBytes = run(6, request("😀😀😀"), "x");
-		// The limit of 1 byte falls in the middle of the first character, which takes three
 		ReqResProperties nothingFits = run(1, request("€€"), "x");
 
 		assertThat(twoBytes.requestBody()).startsWith("éé" + System.lineSeparator())
@@ -263,7 +272,7 @@ class ReqResFilterTest {
 	 * Logs the request even when the rest of the chain fails.
 	 */
 	@Test
-	void logsEvenWhenChainFails() throws Exception {
+	void logsEvenWhenChainFails() {
 		ReqResService service = mock(ReqResService.class);
 		ReqResFilter filter = new ReqResFilter(attributes(null), service);
 		FilterChain chain = (req, res) -> {
@@ -313,6 +322,9 @@ class ReqResFilterTest {
 		assertThat(Thread.interrupted()).isTrue();
 	}
 
+	/**
+	 * Builds the properties of a request whose hidden fields have the given name.
+	 */
 	private static ReqResProperties.Builder propertiesWith(String hiddenField) {
 		return ReqResProperties.builder().method("GET").path("/a").status(200)
 				.excludeUrls(new String[] {"/docs/**"})

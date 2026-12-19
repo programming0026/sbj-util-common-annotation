@@ -41,14 +41,22 @@ import static org.mockito.Mockito.when;
  */
 class GlobalExceptionHandlerTest {
 
+	/** The handler under test, with the time zone of Mexico City. */
 	private final GlobalExceptionHandler handler = new GlobalExceptionHandler(ZoneId.of("America/Mexico_City"));
+	/** Request that the handler reads the path from. */
 	private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/test");
 
+	/**
+	 * Leaves the MDC empty after each test.
+	 */
 	@AfterEach
 	void cleanMdc() {
 		MDC.clear();
 	}
 
+	/**
+	 * Gives the extra properties of the problem detail of a response.
+	 */
 	private static Map<String, Object> props(ResponseEntity<ProblemDetail> response) {
 		assertThat(response.getBody()).isNotNull();
 		return response.getBody().getProperties();

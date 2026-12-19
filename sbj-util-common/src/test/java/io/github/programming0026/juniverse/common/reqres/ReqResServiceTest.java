@@ -1,5 +1,6 @@
 package io.github.programming0026.juniverse.common.reqres;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -17,9 +18,14 @@ import static org.mockito.Mockito.when;
  */
 class ReqResServiceTest {
 
+	/** Mock of the masker, to check when it is used. */
 	private final JsonDataMasker masker = mock(JsonDataMasker.class);
+	/** The service under test. */
 	private final ReqResService service = new ReqResService(masker);
 
+	/**
+	 * Builds the data of a request and response that the tests change.
+	 */
 	private ReqResProperties.Builder base() {
 		return ReqResProperties.builder()
 				.method("POST").path("/orders").query("a=1")
@@ -124,7 +130,7 @@ class ReqResServiceTest {
 			logger.detachAppender(appender);
 		}
 
-		String logs = appender.list.stream().map(event -> event.getFormattedMessage())
+		String logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
 				.collect(java.util.stream.Collectors.joining("\n"));
 		assertThat(logs).doesNotContain("secret-token").doesNotContain("session=abc").doesNotContain("session=xyz")
 				.contains("authorization=********").contains("Cookie=********").contains("SET-COOKIE=********")
@@ -151,7 +157,7 @@ class ReqResServiceTest {
 			logger.detachAppender(appender);
 		}
 
-		String logs = appender.list.stream().map(event -> event.getFormattedMessage())
+		String logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
 				.collect(java.util.stream.Collectors.joining("\n"));
 		assertThat(logs).doesNotContain("p1").doesNotContain("p2").doesNotContain("abc")
 				.contains("\"user\":\"ana\"").contains("\"token\":\"********\"");
@@ -179,7 +185,7 @@ class ReqResServiceTest {
 			logger.detachAppender(appender);
 		}
 
-		java.util.List<String> logs = appender.list.stream().map(event -> event.getFormattedMessage())
+		java.util.List<String> logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
 				.filter(message -> message.startsWith("REQUEST")).toList();
 		assertThat(logs.get(0)).contains("/orders?a=1&Token=********&api%5Fkey=********&flag&empty=&x=token=1&bad=%zz")
 				.doesNotContain("abc").doesNotContain("k2");
@@ -209,13 +215,16 @@ class ReqResServiceTest {
 			logger.detachAppender(appender);
 		}
 
-		java.util.List<String> logs = appender.list.stream().map(event -> event.getFormattedMessage()).toList();
+		java.util.List<String> logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
 		String request = logs.stream().filter(message -> message.startsWith("REQUEST")).findFirst().orElseThrow();
 		String response = logs.stream().filter(message -> message.startsWith("RESPONSE")).findFirst().orElseThrow();
 		assertThat(request).doesNotContain("111").contains("req-token");
 		assertThat(response).doesNotContain("res-token").contains("222");
 	}
 
+	/**
+	 * Logs a request with the given path and exclusions, and counts the request lines that were written.
+	 */
 	private int loggedRequestsFor(String path, String... excludeUrls) {
 		ch.qos.logback.classic.Logger logger =
 				(ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(ReqResService.class);
@@ -268,7 +277,7 @@ class ReqResServiceTest {
 			logger.detachAppender(appender);
 		}
 
-		java.util.List<String> logs = appender.list.stream().map(event -> event.getFormattedMessage()).toList();
+		java.util.List<String> logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
 		assertThat(logs).filteredOn(message -> message.startsWith("REQUEST")).hasSize(1);
 		assertThat(logs).filteredOn(message -> message.contains("is a substring")).hasSize(1);
 	}

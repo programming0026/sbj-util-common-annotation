@@ -18,10 +18,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ExceptionConfigTest {
 
+	/**
+	 * Configuration whose time zone comes from a placeholder.
+	 */
 	@EnableException(timeZone = "${app.zone}")
 	static class App {
 	}
 
+	/**
+	 * Configuration that writes the timestamp in Tokyo, without offset.
+	 */
 	@EnableException(timeZone = "Asia/Tokyo", timestampWithOffset = false)
 	static class WithoutOffset {
 	}

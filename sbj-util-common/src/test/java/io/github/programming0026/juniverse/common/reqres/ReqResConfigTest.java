@@ -14,8 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ReqResConfigTest {
 
+	/**
+	 * Configuration whose hidden field comes from a placeholder.
+	 */
 	@EnableRequestResponse(hideFields = {"${secret.field}"})
-	static class App {
+	private static class App {
 	}
 
 	/**

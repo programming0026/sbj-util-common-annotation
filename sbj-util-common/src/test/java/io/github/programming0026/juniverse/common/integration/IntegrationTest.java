@@ -25,6 +25,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.async.DeferredResult;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.util.List;
@@ -68,6 +70,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class IntegrationTest {
 
+	/**
+	 * Application with every annotation of the library.
+	 */
 	@SpringBootConfiguration
 	@EnableAutoConfiguration
 	@EnableTrace
@@ -82,34 +87,56 @@ class IntegrationTest {
 	}
 
 	/** Runs in the executor of {@code @Async} and tells which trace id it sees there. */
-	static class AsyncWorker {
+	private static class AsyncWorker {
+		/**
+		 * Gives back the trace id that the thread of the task sees.
+		 */
 		@Async
 		public CompletableFuture<String> traceSeenByTheTask() {
 			return CompletableFuture.completedFuture(MDC.get(Constants.TRACE_TX));
 		}
 	}
 
+	/**
+	 * Class that the benchmark aspect measures.
+	 */
 	@Benchmark
-	static class Worker {
+	private static class Worker {
+		/**
+		 * The method that is measured.
+		 */
 		String work() {
 			return "done";
 		}
 	}
 
+	/**
+	 * Controller with the endpoints that the tests call.
+	 */
 	@RestController
 	@RequestMapping("/api")
-	static class ApiController {
+	private static class ApiController {
+		/** The measured worker. */
 		private final Worker worker;
 
+		/**
+		 * Creates the controller with its worker.
+		 */
 		ApiController(Worker worker) {
 			this.worker = worker;
 		}
 
+		/**
+		 * Answers 200 with the result of the worker.
+		 */
 		@GetMapping("/ok")
 		Map<String, Object> ok() {
 			return Map.of("result", worker.work());
 		}
 
+		/**
+		 * Answers with a conflict that another thread sets later.
+		 */
 		@GetMapping("/late-conflict")
 		DeferredResult<String> lateConflict() {
 			DeferredResult<String> result = new DeferredResult<>();
@@ -118,31 +145,49 @@ class IntegrationTest {
 			return result;
 		}
 
+		/**
+		 * Fails with a service exception of status 409.
+		 */
 		@GetMapping("/conflict")
 		String conflict() {
-			throw new ServiceException(org.springframework.http.HttpStatus.CONFLICT, "already exists");
+			throw new ServiceException(HttpStatus.CONFLICT, "already exists");
 		}
 
+		/**
+		 * Fails with an exception that nobody expects.
+		 */
 		@GetMapping("/boom")
 		String boom() {
 			throw new IllegalStateException("secret internal detail");
 		}
 
+		/**
+		 * Gives back a number, to test a path variable of the wrong type.
+		 */
 		@GetMapping("/number/{value}")
 		Integer number(@PathVariable Integer value) {
 			return value;
 		}
 
+		/**
+		 * Answers a token for some credentials, to test the masking of the logs.
+		 */
 		@PostMapping("/login")
 		Map<String, String> login(@RequestBody Map<String, String> credentials) {
 			return Map.of("token", "jwt-value-123", "user", credentials.get("user"));
 		}
 	}
 
+	/**
+	 * Controller that the examples file of the OpenAPI document is applied to.
+	 */
 	@RestController
 	@RequestMapping("/customers")
 	@Tag(name = "customers")
-	static class CustomerController {
+	private static class CustomerController {
+		/**
+		 * Answers 201 with the same data that it receives.
+		 */
 		@PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 		@ResponseStatus(HttpStatus.CREATED)
 		Map<String, String> create(@RequestBody Map<String, String> body) {
@@ -150,19 +195,28 @@ class IntegrationTest {
 		}
 	}
 
+	/** Client that calls the application without a server. */
 	@Autowired
 	private MockMvc mockMvc;
 
+	/** Bean whose method runs in the executor of {@code @Async}. */
 	@Autowired
 	private AsyncWorker asyncWorker;
 
+	/** The Spring context. */
 	@Autowired
-	private org.springframework.context.ApplicationContext context;
+	private ApplicationContext context;
 
+	/** Appender that collects the logs of the tests. */
 	private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+	/** Logger of the request and response service. */
 	private final Logger reqResLogger = (Logger) LoggerFactory.getLogger(ReqResService.class);
+	/** Logger of the benchmark service. */
 	private final Logger benchmarkLogger = (Logger) LoggerFactory.getLogger(BenchmarkService.class);
 
+	/**
+	 * Starts to collect the logs of the request and response and of the benchmark.
+	 */
 	@BeforeEach
 	void captureLogs() {
 		logs.start();
@@ -170,6 +224,9 @@ class IntegrationTest {
 		benchmarkLogger.addAppender(logs);
 	}
 
+	/**
+	 * Stops collecting the logs and empties them.
+	 */
 	@AfterEach
 	void releaseLogs() {
 		reqResLogger.detachAppender(logs);
@@ -362,8 +419,8 @@ class IntegrationTest {
 	 */
 	@Test
 	void jacksonMapperOfTheLibraryIsRegisteredAndWritesIsoDates() {
-		tools.jackson.databind.ObjectMapper mapper =
-				context.getBean("customObjectMapper", tools.jackson.databind.ObjectMapper.class);
+		ObjectMapper mapper =
+				context.getBean("customObjectMapper", ObjectMapper.class);
 
 		assertThat(mapper.writeValueAsString(java.time.LocalDate.of(2024, 1, 2))).isEqualTo("\"2024-01-02\"");
 	}

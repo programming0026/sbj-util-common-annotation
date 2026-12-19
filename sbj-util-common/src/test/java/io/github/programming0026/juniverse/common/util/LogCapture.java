@@ -13,6 +13,9 @@ import java.util.List;
  */
 public final class LogCapture {
 
+	/**
+	 * Not meant to be created.
+	 */
 	private LogCapture() {
 	}
 

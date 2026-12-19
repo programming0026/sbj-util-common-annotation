@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DateUtilTest {
 
+	/** Instant of the tests: 2023-11-14 22:13:20 UTC. */
 	private static final long MILLIS = 1_700_000_000_000L;
 
 	/**

@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TransformerTest {
 
+	/** Transformer that turns a number into text, with an "n" before it. */
 	private final Transformer<String, Integer> transformer = value -> "n" + value;
 
 	/**

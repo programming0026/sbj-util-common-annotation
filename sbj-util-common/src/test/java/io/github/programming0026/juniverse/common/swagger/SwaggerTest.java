@@ -38,10 +38,14 @@ import static org.mockito.Mockito.when;
  */
 class SwaggerTest {
 
+	/**
+	 * Configuration with a title from a placeholder and a folder of examples named swagger.
+	 */
 	@EnableSwagger(title = "${doc.title}", contactName = "Me", folderName = "swagger")
-	static class App {
+	private static class App {
 	}
 
+	/** Examples file with an operation that has no data and another with one request and two responses. */
 	private static final String JSON = """
 			{"operations":[
 			  {"id":"other","requests":[],"responses":[]},
@@ -51,6 +55,9 @@ class SwaggerTest {
 			                {"statusCode":400,"description":"bad","example":"nope"}]}
 			]}""";
 
+	/**
+	 * Builds a resource that has the given text and file name.
+	 */
 	private static Resource resource(String name, String content) {
 		return new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
 			@Override
@@ -168,6 +175,9 @@ class SwaggerTest {
 		assertThat(api.getServers()).extracting(Server::getUrl).containsExactly("http://host");
 	}
 
+	/**
+	 * Configuration with the default attributes.
+	 */
 	@EnableSwagger
 	static class Defaults {
 	}
@@ -242,6 +252,9 @@ class SwaggerTest {
 		assertThat(created.getContent().get("application/json").getSchema()).isNull();
 	}
 
+	/**
+	 * Builds a customiser that reads the given JSON as the examples file of the tag "tag1".
+	 */
 	private OpenApiCustomiserConfig customiserFor(String json) throws IOException {
 		ResourcePatternResolver resolver = mock(ResourcePatternResolver.class);
 		when(resolver.getResources(anyString())).thenReturn(new Resource[] {resource("tag1.json", json)});
@@ -250,6 +263,9 @@ class SwaggerTest {
 		return customiser;
 	}
 
+	/**
+	 * Builds an operation with a 200 response that springdoc generated, with its schema.
+	 */
 	private Operation operationWithGeneratedOk() {
 		return new Operation().operationId("op1").tags(List.of("tag1"))
 				.responses(new ApiResponses().addApiResponse("200", new ApiResponse().description("Generated")
@@ -315,6 +331,9 @@ class SwaggerTest {
 				.isEqualTo("#/components/schemas/Out");
 	}
 
+	/**
+	 * Gives a provider of the exception handler, with or without offset in the timestamp, or with none when the argument is null.
+	 */
 	private org.springframework.beans.factory.ObjectProvider<io.github.programming0026.juniverse.common.exception
 			.GlobalExceptionHandler> handlerProvider(boolean[] withOffset) {
 		org.springframework.beans.factory.support.StaticListableBeanFactory factory =
@@ -326,6 +345,7 @@ class SwaggerTest {
 		return factory.getBeanProvider(io.github.programming0026.juniverse.common.exception.GlobalExceptionHandler.class);
 	}
 
+	/** Examples file with the statuses 200, 400, 404 and 500, and a schema of its own for the 500. */
 	private static final String ERROR_EXAMPLES = """
 			{"operations":[{"id":"op1","responses":[
 			  {"statusCode":200,"description":"ok","example":"fine"},
@@ -412,6 +432,9 @@ class SwaggerTest {
 		assertThat(api.getComponents().getSchemas().get(ErrorResponseSchema.NAME)).isSameAs(mine);
 	}
 
+	/**
+	 * Gives the schema of the JSON content of a response, or null when the response has no content.
+	 */
 	private Schema<?> schemaOf(Operation operation, String status) {
 		ApiResponse response = operation.getResponses().get(status);
 		return response.getContent() == null ? null : response.getContent().get("application/json").getSchema();
@@ -461,6 +484,9 @@ class SwaggerTest {
 		assertThat(empty.getRequestBody()).isNull();
 	}
 
+	/**
+	 * Builds a mock of a request that comes to the given port.
+	 */
 	private HttpServletRequest requestOnPort(int port) {
 		HttpServletRequest request = mock(HttpServletRequest.class);
 		when(request.getServerPort()).thenReturn(port);
