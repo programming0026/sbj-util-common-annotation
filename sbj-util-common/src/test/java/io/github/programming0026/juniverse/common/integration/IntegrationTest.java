@@ -87,7 +87,7 @@ class IntegrationTest {
 	}
 
 	/** Runs in the executor of {@code @Async} and tells which trace id it sees there. */
-	private static class AsyncWorker {
+	public static class AsyncWorker {
 		/**
 		 * Gives back the trace id that the thread of the task sees.
 		 */
@@ -101,11 +101,11 @@ class IntegrationTest {
 	 * Class that the benchmark aspect measures.
 	 */
 	@Benchmark
-	private static class Worker {
+	public static class Worker {
 		/**
 		 * The method that is measured.
 		 */
-		String work() {
+		public String work() {
 			return "done";
 		}
 	}
@@ -115,14 +115,14 @@ class IntegrationTest {
 	 */
 	@RestController
 	@RequestMapping("/api")
-	private static class ApiController {
+	public static class ApiController {
 		/** The measured worker. */
 		private final Worker worker;
 
 		/**
 		 * Creates the controller with its worker.
 		 */
-		ApiController(Worker worker) {
+		public ApiController(Worker worker) {
 			this.worker = worker;
 		}
 
@@ -130,7 +130,7 @@ class IntegrationTest {
 		 * Answers 200 with the result of the worker.
 		 */
 		@GetMapping("/ok")
-		Map<String, Object> ok() {
+		public Map<String, Object> ok() {
 			return Map.of("result", worker.work());
 		}
 
@@ -138,7 +138,7 @@ class IntegrationTest {
 		 * Answers with a conflict that another thread sets later.
 		 */
 		@GetMapping("/late-conflict")
-		DeferredResult<String> lateConflict() {
+		public DeferredResult<String> lateConflict() {
 			DeferredResult<String> result = new DeferredResult<>();
 			CompletableFuture.runAsync(() ->
 					result.setErrorResult(new ServiceException(HttpStatus.CONFLICT, "late")));
@@ -149,7 +149,7 @@ class IntegrationTest {
 		 * Fails with a service exception of status 409.
 		 */
 		@GetMapping("/conflict")
-		String conflict() {
+		public String conflict() {
 			throw new ServiceException(HttpStatus.CONFLICT, "already exists");
 		}
 
@@ -157,7 +157,7 @@ class IntegrationTest {
 		 * Fails with an exception that nobody expects.
 		 */
 		@GetMapping("/boom")
-		String boom() {
+		public String boom() {
 			throw new IllegalStateException("secret internal detail");
 		}
 
@@ -165,7 +165,7 @@ class IntegrationTest {
 		 * Gives back a number, to test a path variable of the wrong type.
 		 */
 		@GetMapping("/number/{value}")
-		Integer number(@PathVariable Integer value) {
+		public Integer number(@PathVariable Integer value) {
 			return value;
 		}
 
@@ -173,7 +173,7 @@ class IntegrationTest {
 		 * Answers a token for some credentials, to test the masking of the logs.
 		 */
 		@PostMapping("/login")
-		Map<String, String> login(@RequestBody Map<String, String> credentials) {
+		public Map<String, String> login(@RequestBody Map<String, String> credentials) {
 			return Map.of("token", "jwt-value-123", "user", credentials.get("user"));
 		}
 	}
@@ -184,13 +184,13 @@ class IntegrationTest {
 	@RestController
 	@RequestMapping("/customers")
 	@Tag(name = "customers")
-	private static class CustomerController {
+	public static class CustomerController {
 		/**
 		 * Answers 201 with the same data that it receives.
 		 */
 		@PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 		@ResponseStatus(HttpStatus.CREATED)
-		Map<String, String> create(@RequestBody Map<String, String> body) {
+		public Map<String, String> create(@RequestBody Map<String, String> body) {
 			return body;
 		}
 	}
