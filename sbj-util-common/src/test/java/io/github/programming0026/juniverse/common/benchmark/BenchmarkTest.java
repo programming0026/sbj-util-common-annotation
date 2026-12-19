@@ -1,0 +1,138 @@
+package io.github.programming0026.juniverse.common.benchmark;
+
+import io.github.programming0026.juniverse.common.autoconfigure.Benchmark;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.Signature;
+import io.github.programming0026.juniverse.common.util.LogCapture;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Tests of the benchmark aspect, its service and its configuration.
+ */
+class BenchmarkTest {
+
+	@Benchmark(excludeMethods = {"${skip}"})
+	static class Annotated {
+	}
+
+	@Benchmark(includeMemory = false)
+	static class NoExclusions {
+	}
+
+	static class Plain {
+	}
+
+	private final BenchmarkService service = mock(BenchmarkService.class);
+	private final MockEnvironment environment = new MockEnvironment().withProperty("skip", "ignored");
+	private final BenchmarkAspect aspect = new BenchmarkAspect(service, environment);
+
+	private ProceedingJoinPoint joinPoint(Object target, String method) throws Throwable {
+		ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
+		Signature signature = mock(Signature.class);
+		when(signature.getName()).thenReturn(method);
+		when(signature.getDeclaringType()).thenReturn(Annotated.class);
+		when(joinPoint.getSignature()).thenReturn(signature);
+		when(joinPoint.getTarget()).thenReturn(target);
+		when(joinPoint.proceed()).thenReturn("result");
+		return joinPoint;
+	}
+
+	/**
+	 * Measures a method annotated with the benchmark annotation.
+	 */
+	@Test
+	void measuresAnnotatedMethod() throws Throwable {
+		Benchmark benchmark = Annotated.class.getAnnotation(Benchmark.class);
+		Object result = aspect.measureAnnotatedMethod(joinPoint(new Annotated(), "run"), benchmark);
+
+		assertThat(result).isEqualTo("result");
+		verify(service).printMetric(any());
+	}
+
+	/**
+	 * Measures every method of a class that carries the annotation.
+	 */
+	@Test
+	void measuresClassLevelAnnotation() throws Throwable {
+		assertThat(aspect.measureAnnotatedClass(joinPoint(new Annotated(), "run"))).isEqualTo("result");
+		assertThat(aspect.measureAnnotatedClass(joinPoint(new NoExclusions(), "run"))).isEqualTo("result");
+		verify(service, org.mockito.Mockito.times(2)).printMetric(any());
+	}
+
+	/**
+	 * Skips the methods that are excluded by a name coming from a placeholder.
+	 */
+	@Test
+	void skipsMethodsExcludedThroughPlaceholder() throws Throwable {
+		assertThat(aspect.measureAnnotatedClass(joinPoint(new Annotated(), "ignored"))).isEqualTo("result");
+		verify(service, never()).printMetric(any());
+	}
+
+	/**
+	 * Does not measure a class that has no annotation.
+	 */
+	@Test
+	void classWithoutAnnotationIsNotMeasured() throws Throwable {
+		assertThat(aspect.measureAnnotatedClass(joinPoint(new Plain(), "run"))).isEqualTo("result");
+		verify(service, never()).printMetric(any());
+	}
+
+	/**
+	 * Reports the metrics even when the measured method throws.
+	 */
+	@Test
+	void metricsAreReportedWhenMethodFails() throws Throwable {
+		ProceedingJoinPoint joinPoint = joinPoint(new Annotated(), "run");
+		when(joinPoint.proceed()).thenThrow(new IllegalStateException("boom"));
+
+		assertThatThrownBy(() -> aspect.measureAnnotatedMethod(joinPoint, Annotated.class.getAnnotation(Benchmark.class)))
+				.isInstanceOf(IllegalStateException.class);
+		verify(service).printMetric(any());
+	}
+
+	/**
+	 * Logs the metrics with and without the memory section.
+	 */
+	@Test
+	void serviceLogsWithAndWithoutMemory() {
+		BenchmarkService real = new BenchmarkService();
+		BenchmarkProperties.Builder builder = BenchmarkProperties.builder()
+				.className("C").methodName("m").executionTimeMs(1500)
+				.heapMemoryUsedBytes(1024 * 1024).nonHeapMemoryUsedBytes(2048).memoryUsedBytes(4096);
+
+		real.printMetric(builder.includeMemory(true).build());
+		real.printMetric(builder.includeMemory(false).build());
+
+		assertThat(builder.build().toString()).contains("className=C");
+		assertThat(builder.build().executionTimeMs()).isEqualTo(1500);
+	}
+
+	/**
+	 * Creates the beans of the configuration.
+	 */
+	@Test
+	void configCreatesBeans() {
+		BenchmarkConfig config = new BenchmarkConfig();
+		assertThat(config.benchmarkService()).isNotNull();
+		assertThat(config.benchmarkAspect(environment)).isNotNull();
+	}
+
+	/**
+	 * Logs one informational message when the annotation is enabled.
+	 */
+	@Test
+	void logsThatTheAnnotationStarted() {
+		assertThat(LogCapture.infoOf(BenchmarkConfig.class,
+				() -> new BenchmarkConfig().benchmarkAspect(environment)))
+				.containsExactly("Enable benchmark");
+	}
+}

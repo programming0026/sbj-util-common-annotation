@@ -1,0 +1,82 @@
+{
+    "operations": [
+        {
+            "id": "create",
+            "requests": [
+                {
+                    "description": "NEW_CUSTOMER",
+                    "example": { "name": "Ana Torres", "email": "ana@example.com", "taxId": "TOAA800101ABC" }
+                }
+            ],
+            "responses": [
+                {
+                    "statusCode": 201,
+                    "description": "CREATED",
+                    "example": {
+                        "id": 1, "name": "Ana Torres", "email": "ana@example.com",
+                        "taxId": "TOAA800101ABC", "createdAt": "2026-12-18T10:15:30.123"
+                    }
+                },
+                {
+                    "statusCode": 400,
+                    "description": "INVALID_DATA",
+                    "example": {
+                        "status": 400, "title": "Bad Request", "timestamp": "2026-12-18T10:15:30.123-06:00",
+                        "error": "Validation Failed", "message": "The data provided is invalid.", "path": "/api/customers",
+                        "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc",
+                        "errors": [ { "field": "email", "message": "must be a well-formed email address", "rejectedValue": "ana" } ]
+                    }
+                },
+                {
+                    "statusCode": 409,
+                    "description": "EMAIL_ALREADY_EXISTS",
+                    "example": {
+                        "status": 409, "title": "Conflict", "timestamp": "2026-12-18T10:15:30.123-06:00",
+                        "error": "Conflict", "message": "A customer with that email already exists",
+                        "path": "/api/customers", "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "findById",
+            "responses": [
+                {
+                    "statusCode": 404,
+                    "description": "NOT_FOUND",
+                    "example": {
+                        "status": 404, "title": "Not Found", "timestamp": "2026-12-18T10:15:30.123-06:00",
+                        "error": "Not Found", "message": "Customer 99 not found",
+                        "path": "/api/customers/99", "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "update",
+            "requests": [
+                {
+                    "description": "NEW_DATA",
+                    "example": { "name": "Ana Torres Ruiz", "email": "ana@example.com", "taxId": "TOAA800101ABC" }
+                }
+            ],
+            "responses": [
+                {
+                    "statusCode": 404,
+                    "description": "NOT_FOUND",
+                    "example": {
+                        "status": 404, "title": "Not Found", "timestamp": "2026-12-18T10:15:30.123-06:00",
+                        "error": "Not Found", "message": "Customer 99 not found",
+                        "path": "/api/customers/99", "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "delete",
+            "responses": [
+                { "statusCode": 404, "description": "NOT_FOUND", "example": { "message": "Customer 99 not found" } }
+            ]
+        }
+    ]
+}

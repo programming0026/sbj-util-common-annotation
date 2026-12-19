@@ -1,0 +1,180 @@
+package io.github.programming0026.juniverse.common.integration;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.github.programming0026.juniverse.common.autoconfigure.EnableException;
+import io.github.programming0026.juniverse.common.autoconfigure.EnableJackson;
+import io.github.programming0026.juniverse.common.autoconfigure.EnableRequestResponse;
+import io.github.programming0026.juniverse.common.autoconfigure.EnableTrace;
+import io.github.programming0026.juniverse.common.exception.ServiceException;
+import io.github.programming0026.juniverse.common.reqres.ReqResService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.DeferredResult;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+/**
+ * Tests of the requests whose result is ready later, such as a {@code DeferredResult}, against a real server.
+ * MockMvc does not follow the servlet container when it dispatches an asynchronous result, so these cases
+ * need Tomcat.
+ */
+@SpringBootTest(classes = AsyncRequestTest.TestApp.class,
+		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class AsyncRequestTest {
+
+	@SpringBootConfiguration
+	@EnableAutoConfiguration
+	@EnableTrace
+	@EnableException
+	@EnableJackson
+	@EnableRequestResponse
+	@Import(LateController.class)
+	static class TestApp {
+	}
+
+	@RestController
+	@RequestMapping("/late")
+	static class LateController {
+		@GetMapping("/ok")
+		DeferredResult<Map<String, String>> ok() {
+			DeferredResult<Map<String, String>> result = new DeferredResult<>();
+			CompletableFuture.runAsync(() -> result.setResult(Map.of("result", "done")));
+			return result;
+		}
+
+		@GetMapping("/conflict")
+		DeferredResult<String> conflict() {
+			DeferredResult<String> result = new DeferredResult<>();
+			CompletableFuture.runAsync(() ->
+					result.setErrorResult(new ServiceException(HttpStatus.CONFLICT, "late")));
+			return result;
+		}
+
+		@GetMapping("/callable")
+		Callable<Map<String, String>> callable() {
+			return () -> Map.of("result", "callable");
+		}
+	}
+
+	@LocalServerPort
+	private int port;
+
+	private final HttpClient client = HttpClient.newHttpClient();
+
+	private Logger reqResLogger;
+
+	private ListAppender<ILoggingEvent> logs;
+
+	@BeforeEach
+	void captureLogs() {
+		logs = new ListAppender<>();
+		logs.start();
+		reqResLogger = (Logger) LoggerFactory.getLogger(ReqResService.class);
+		reqResLogger.addAppender(logs);
+	}
+
+	@AfterEach
+	void releaseLogs() {
+		reqResLogger.detachAppender(logs);
+		logs.stop();
+	}
+
+	private HttpResponse<String> get(String path, String traceId) throws IOException, InterruptedException {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+				.timeout(Duration.ofSeconds(10));
+		if (traceId != null) {
+			request.header("X-Trace-Id", traceId);
+		}
+		return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	private List<String> messages(String start) {
+		return await().atMost(Duration.ofSeconds(5)).ignoreExceptions()
+				.until(() -> List.copyOf(logs.list).stream().map(ILoggingEvent::getFormattedMessage)
+						.filter(message -> message.startsWith(start)).toList(), found -> !found.isEmpty());
+	}
+
+	/**
+	 * Sends the body of a result that was ready later.
+	 */
+	@Test
+	void aDeferredResultReachesTheClient() throws Exception {
+		HttpResponse<String> response = get("/late/ok", "late-ok");
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("\"result\":\"done\"");
+		assertThat(response.headers().firstValue("X-Trace-Id")).contains("late-ok");
+	}
+
+	/**
+	 * Sends the body of a {@code Callable}, which is also dispatched again when it ends.
+	 */
+	@Test
+	void aCallableReachesTheClient() throws Exception {
+		HttpResponse<String> response = get("/late/callable", null);
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("\"result\":\"callable\"");
+	}
+
+	/**
+	 * Keeps the trace id of the client in the error of a result that was ready later.
+	 */
+	@Test
+	void aLateErrorKeepsTheTraceIdOfTheClient() throws Exception {
+		HttpResponse<String> response = get("/late/conflict", "late-409");
+
+		assertThat(response.statusCode()).isEqualTo(409);
+		assertThat(response.body()).contains("\"trace\":\"late-409\"", "\"message\":\"late\"");
+	}
+
+	/**
+	 * Uses the generated trace id in the header and in the error of a result that was ready later.
+	 */
+	@Test
+	void aLateErrorKeepsTheGeneratedTraceId() throws Exception {
+		HttpResponse<String> response = get("/late/conflict", null);
+
+		String generated = response.headers().firstValue("X-Trace-Id").orElse("");
+		assertThat(generated).isNotBlank();
+		assertThat(response.body()).contains("\"trace\":\"" + generated + "\"");
+	}
+
+	/**
+	 * Logs the real response of a request whose result was ready later, not the empty one of the first dispatch.
+	 */
+	@Test
+	void theLoggedResponseOfADeferredResultIsTheRealOne() throws Exception {
+		get("/late/ok", "late-log");
+
+		List<String> responses = messages("RESPONSE");
+		assertThat(responses).hasSize(1);
+		assertThat(responses.getFirst()).contains("Status:200", "\"result\":\"done\"");
+		assertThat(messages("REQUEST")).hasSize(1);
+	}
+}

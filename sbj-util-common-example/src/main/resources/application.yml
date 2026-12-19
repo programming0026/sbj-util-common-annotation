@@ -1,0 +1,20 @@
+app:
+  time-zone: America/Mexico_City
+
+swagger:
+  title: "@project.name@"
+  version: "${spring.profiles.active:default} - @project.version@"
+  description: "@project.description@"
+
+spring:
+  application:
+    name: sbj-util-common-example
+  datasource:
+    url: jdbc:h2:mem:exampledb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+

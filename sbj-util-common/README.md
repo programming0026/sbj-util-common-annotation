@@ -1,0 +1,327 @@
+# sbj-util-common
+
+[Leer en español](README.es.md)
+
+A small library of **opt-in annotations for Spring Boot web applications**. Each `@Enable...` annotation
+switches on one cross-cutting feature (tracing, request/response logging, error handling, benchmarking,
+Jackson and Swagger configuration) so that every service in a project behaves the same way without copying
+configuration code.
+
+| Annotation | What it gives you |
+|---|---|
+| [`@EnableTrace`](#enabletrace) | A trace id per request, available in the logs and in the response |
+| [`@EnableRequestResponse`](#enablerequestresponse) | Request and response logging, masking sensitive data |
+| [`@EnableException`](#enableexception) | One JSON error format for the whole application |
+| [`@EnableBenchmark`](#enablebenchmark) + `@Benchmark` | Execution time and memory of classes and methods |
+| [`@EnableJackson`](#enablejackson) | A preconfigured Jackson 3 `ObjectMapper` |
+| [`@EnableSwagger`](#enableswagger) | OpenAPI info, plus request/response examples read from JSON files |
+
+## Requirements
+
+* Java 21
+* Spring Boot 4.x (Spring Framework 7, Jackson 3)
+* Spring MVC (servlet) applications
+
+## Installation
+
+```xml
+<dependency>
+    <groupId>io.github.programming0026.juniverse.common</groupId>
+    <artifactId>sbj-util-common</artifactId>
+    <version>1.0.0</version>
+</dependency>
+```
+
+## Quick start
+
+Put the annotations you need on any configuration class, usually the application class:
+
+```java
+@SpringBootApplication
+@EnableTrace
+@EnableException(timeZone = "America/Mexico_City")
+@EnableRequestResponse(hideFields = {"password", "token"})
+@EnableBenchmark
+@EnableJackson
+@EnableSwagger(title = "${app.name}", version = "1.0.0")
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+```
+
+Every annotation is independent: use only the ones you need.
+
+### Startup log
+
+Each annotation writes one `INFO` line when it starts, so you can see which ones are active:
+
+```
+INFO ... TraceConfig      : Enable trace
+INFO ... ReqResConfig     : Enable request response
+INFO ... ExceptionConfig  : Enable exception
+INFO ... BenchmarkConfig  : Enable benchmark
+INFO ... JacksonConfig    : Enable objectMapper
+INFO ... SwaggerConfig    : Enable swagger
+```
+
+### Placeholders
+
+Every text attribute (`String` and `String[]`) of the `@Enable...` annotations, and `excludeMethods` of
+`@Benchmark`, accepts Spring placeholders:
+
+```java
+@EnableSwagger(title = "${app.name}", version = "${app.version:1.0.0}")
+@EnableRequestResponse(hideFields = {"${app.secret-field}"})
+```
+
+If a placeholder has no value and no default (`${name:default}`), the application fails at startup.
+
+---
+
+## `@EnableTrace`
+
+Gives every request a trace id.
+
+* Reads the id from the request header, `X-Trace-Id` by default (`traceName`).
+* If the header is missing, or the value is not safe, a new UUID is generated. A value is safe when it only
+  has letters, digits, `.`, `_`, `:` or `-`, and at most 128 characters.
+* Puts the id in the logging MDC under the key `TRACE_TX` and returns it in the response header, **even when
+  the request fails**.
+* The filter has the highest precedence, so the id is available to every other filter and handler.
+* **Asynchronous requests.** A `DeferredResult` or a `Callable` is dispatched again when its result is ready, and
+  the filter runs again on that dispatch with the same id, so an error of a late result still carries it.
+* **`@Async` and executors.** `@EnableTrace` registers a `TaskDecorator` that copies the MDC to the thread that
+  runs the task. Spring Boot applies it to the executor of `@Async`. An executor that you create yourself needs
+  `executor.setTaskDecorator(new MdcTaskDecorator())`.
+
+| Attribute | Default | Description |
+|---|---|---|
+| `traceName` | `X-Trace-Id` | Name of the header that carries the id |
+
+To print the id in your logs, use `%X{TRACE_TX}` in the pattern, or include the logging file provided by
+the library in your `logback-spring.xml`:
+
+```xml
+<configuration>
+    <include resource="io/github/programming0026/juniverse/common/logging/log.xml"/>
+</configuration>
+```
+
+The log file is always written in UTF-8. The console uses the charset of Spring Boot
+(`logging.charset.console`), UTF-8 by default. If accents look garbled in a Windows console (`P├®rez` instead
+of `Pérez`), the console is not reading UTF-8: either set its code page to UTF-8 or set
+`logging.charset.console` to the one of the console, for example `cp850`.
+
+## `@EnableRequestResponse`
+
+Logs every request and response (method, URL, headers and body) without blocking the request: the log is
+written by a small background thread pool, and the MDC (including the trace id) is copied to it. Requests whose
+result is ready later (`DeferredResult`, `Callable`) are logged once, when the response is complete.
+
+```
+REQUEST  - Ip: 10.0.0.5 | Method: POST | Url: /api/login?token=******** | Headers:{Authorization=********} | Body:{"user":"ana","password":"********"}
+RESPONSE - Status:200 | Headers:{...} | Body:{"token":"********"}
+```
+
+| Attribute | Default | Description |
+|---|---|---|
+| `excludeUrls` | `/v3/api-docs/**`, `/v3/api-docs.yaml`, `/swagger-ui/**`, `/swagger-ui.html`, `/actuator/**` | Spring path patterns (`*` inside a segment, `**` any number of segments, e.g. `/**/health`). Requests whose path matches are not logged. A value without `/` or `*` (e.g. `docs`) still works as a substring but is deprecated and logs a warning. With an empty list everything is logged |
+| `hideFields` | `{}` | JSON fields masked in the request **and** response bodies |
+| `hideRequestFields` | `{}` | JSON fields masked **only** in the request body (added to `hideFields`) |
+| `hideResponseFields` | `{}` | JSON fields masked **only** in the response body (added to `hideFields`) |
+| `hideHeaders` | `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`, `X-Auth-Token`, `X-Csrf-Token`, `X-Xsrf-Token` | Headers whose value is masked (request and response). Setting it **replaces** the list |
+| `additionalHideHeaders` | `{}` | More headers to mask, added to `hideHeaders` so the default list is kept |
+| `hideParams` | `access_token`, `token`, `password`, `api_key`, `apikey`, `secret`, `client_secret`, `refresh_token`, `id_token` | Query parameters whose value is masked in the logged URL. Setting it **replaces** the list |
+| `additionalHideParams` | `{}` | More parameters to mask, added to `hideParams` so the default list is kept |
+| `maxBodySize` | `1048576` (1 MB) | Bodies larger than this many bytes are truncated in the log, at the last whole character, so a character of several bytes is never split. `0` or less means no limit |
+
+All names are compared ignoring case.
+
+**How masking works**
+
+* Strings, booleans, objects and arrays are replaced by `********`; numbers by `00000000`; `null` is left as
+  it is.
+* Fields are found at any depth, also inside arrays, and the original formatting is kept.
+* Truncated or malformed bodies are still masked.
+* Bodies are read as UTF-8, unless the `Content-Type` declares another charset.
+
+The client IP is taken from `X-Forwarded-For`, `Proxy-Client-IP`, `WL-Proxy-Client-IP`, `HTTP_CLIENT_IP` or
+`HTTP_X_FORWARDED_FOR`, in that order, and finally from the connection.
+
+## `@EnableException`
+
+Registers a global exception handler (`@RestControllerAdvice`) so that every error has the same JSON shape
+(content type `application/problem+json`).
+
+```json
+{
+  "status": 409,
+  "title": "Conflict",
+  "timestamp": "2026-12-18T10:15:30.123-06:00",
+  "error": "Conflict",
+  "message": "already exists",
+  "path": "/api/users",
+  "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc"
+}
+```
+
+| Attribute | Default | Description |
+|---|---|---|
+| `timeZone` | `America/Mexico_City` | Time zone of the `timestamp` |
+| `timestampWithOffset` | `true` | `true` writes the timestamp with its offset (`2026-12-18T10:15:30.123-06:00`), `false` writes the local date and time only (`2026-12-18T10:15:30.123`) |
+
+| Exception | Response |
+|---|---|
+| `ServiceException` | The status you give it, and its message |
+| `MethodArgumentNotValidException`, `ConstraintViolationException` | 400, with an `errors` list (`field`, `message`, `rejectedValue`) |
+| `MethodArgumentTypeMismatchException` | 400, naming the parameter and the expected type |
+| `HttpMessageNotReadableException` (malformed JSON) | 400 |
+| Spring MVC errors with a 4xx status (404, 405, 415...) | They keep their status and headers |
+| Any other exception | 500 with a generic message, the detail is only logged |
+
+Throw `ServiceException` from your code to return a specific status:
+
+```java
+throw new ServiceException(HttpStatus.CONFLICT, "already exists");
+```
+
+## `@EnableBenchmark`
+
+Enables the aspect that measures execution time and memory. Then mark what you want to measure with
+`@Benchmark`:
+
+```java
+@Benchmark(excludeMethods = {"health"})
+@Service
+public class OrderService { ... }          // every method, except health()
+
+@Benchmark(includeMemory = false)
+public void recalculate() { ... }          // only this method
+```
+
+```
+BENCHMARK - OrderService.create | Time: 00:00:00:042 | Heap: 1.25 MB | Non-Heap: 0.00 MB | Total: 1.25 MB
+```
+
+| `@Benchmark` attribute | Default | Description |
+|---|---|---|
+| `includeMemory` | `true` | Also logs the memory used |
+| `excludeMethods` | `{}` | Methods that are not measured (only when `@Benchmark` is on a class) |
+
+The measure is logged even if the method throws. Memory numbers are approximate: they are the difference of
+the JVM heap before and after the call, so they are affected by other threads and the garbage collector.
+
+## `@EnableJackson`
+
+Registers a Jackson 3 `ObjectMapper` bean named `customObjectMapper`. The java.time and JDK 8 modules are
+part of Jackson 3 and need no registration.
+
+| Attribute | Default | Description |
+|---|---|---|
+| `timeZone` | `America/Mexico_City` | Default time zone |
+| `serializationInclusion` | `NON_NULL` | Which properties are written |
+| `writeDatesAsTimestamps` | `false` | Dates as numbers instead of ISO text |
+| `failOnUnknownProperties` | `false` | Fail when the JSON has unknown properties |
+| `failOnNullForPrimitives` | `true` | Fail when a `null` is read into a primitive |
+| `acceptEmptyStringAsNull` | `true` | Read an empty string as `null` for objects |
+
+## `@EnableSwagger`
+
+Builds the OpenAPI information and adds **request and response examples read from JSON files**, which is much
+easier than writing them with Swagger annotations.
+
+| Attribute | Default | Description |
+|---|---|---|
+| `title` | `Title` | API title |
+| `version` | `1.0.0` | API version |
+| `description` | `Description` | API description |
+| `contactName`, `contactUrl`, `contactEmail` | `Work`, `https://work.com`, `work@mail.com` | Contact data |
+| `folderName` | `swagger-examples` | Classpath folder where the example files are |
+
+### Example files
+
+1. Tag your controller: `@Tag(name = "customers")`.
+2. Create `src/main/resources/swagger-examples/customers.json`. **The file name is the tag name.**
+3. Describe the operations. `id` is compared, ignoring case, with the `operationId` of the endpoint (by
+   default the method name):
+
+```json
+{
+  "operations": [
+    {
+      "id": "create",
+      "requests": [
+        { "description": "NEW_CUSTOMER",
+          "example": { "name": "Ana Torres", "email": "ana@example.com" } }
+      ],
+      "responses": [
+        { "statusCode": 201, "description": "CREATED",
+          "example": { "id": 1, "name": "Ana Torres", "email": "ana@example.com" } },
+        { "statusCode": 400, "description": "INVALID_DATA",
+          "example": { "status": 400, "title": "Bad Request", "message": "The data provided is invalid.",
+                       "path": "/api/customers" } },
+        { "statusCode": 409, "description": "EMAIL_ALREADY_EXISTS",
+          "example": { "status": 409, "title": "Conflict", "message": "A customer with that email already exists",
+                       "path": "/api/customers" } }
+      ]
+    },
+    {
+      "id": "findById",
+      "responses": [
+        { "statusCode": 404, "description": "NOT_FOUND",
+          "example": { "status": 404, "title": "Not Found", "message": "Customer 99 not found",
+                       "path": "/api/customers/99" } }
+      ]
+    }
+  ]
+}
+```
+
+Rules:
+
+* The examples are added to the request body and responses that springdoc already generated, so the real
+  schema, description and `required` flag are kept.
+* The responses springdoc generated are **kept**, and the ones in the file are added to them: a status that
+  springdoc already generated receives the examples, and a status it did not generate (for example the 400
+  above) is created (see the error schema below). To keep only the statuses of the file, add `"replaceResponses": true` to
+  the operation.
+* Any entry of `requests` or `responses` can have `"schema": "ErrorResponse"`: the name of a schema that is
+  already in the components of the OpenAPI document. It is used as the schema of that request body or
+  response. If the schema does not exist, it is ignored and a warning is logged.
+* **Error schema:** when `@EnableException` is also used, the library adds the schema `ServiceErrorResponse` to
+  the components of the document. It describes the error body of the exception handler (`status`, `title`,
+  `timestamp`, `error`, `message`, `path`, `trace` and, for validation errors, `errors`). It is used by default
+  for every response of the file with status 400 or higher that has no schema yet, so the 400 above is
+  documented with the real error shape. A `"schema"` in the file, or a schema that springdoc already
+  generated, takes precedence. If your document already has a schema with that name, it is left as it is.
+* Several entries with the same `statusCode` become several examples of that response.
+* `requests` and `responses` are optional (a `GET` has no `requests`).
+* A file that is not valid JSON is skipped and an error is logged; the rest of the document is built normally.
+
+## Utilities
+
+| Class | Description |
+|---|---|
+| `Transformer<D, E>` | Interface to convert an entity into a DTO, with a default method for lists (`null` gives an empty list) |
+| `DateUtil` | Formats milliseconds and `LocalDateTime` values (`yyyy-MM-dd HH:mm:ss` by default) and durations as `HH:mm:ss:SSS` |
+| `ServiceException` | Runtime exception with an HTTP status, used by the exception handler |
+
+## Building
+
+```bash
+mvn verify
+```
+
+`verify` runs the unit and integration tests, and fails if the code does not meet:
+
+* **JaCoCo:** at least 80 % of the code complexity covered (`target/jacoco-report`).
+* **Checkstyle:** no violations with `config/checkstyle.xml` (lines up to 120 characters, Javadoc in English
+  on types and fields, LF line endings).
+
+Line endings are fixed to LF in `.gitattributes`.
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE).

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Console and file appenders of the library; the pattern prints the trace id as %X{TRACE_TX} -->
+    <include resource="io/github/programming0026/juniverse/common/logging/log.xml"/>
+</configuration>
