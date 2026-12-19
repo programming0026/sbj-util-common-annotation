@@ -14,6 +14,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
@@ -171,6 +172,25 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 				.body(buildError(HttpStatus.BAD_REQUEST,
 						"The request body is missing or malformed", request));
+	}
+
+	/**
+	 * Handle an asynchronous request whose result did not arrive in time. It is a timeout of the service and
+	 * not an unexpected error, so it is answered with a 503, as Spring MVC does, and it is logged as a warning.
+	 *
+	 * @param ex the ex
+	 * @param request the request
+	 * @return the response entity
+	 */
+	@ExceptionHandler(AsyncRequestTimeoutException.class)
+	public ResponseEntity<ProblemDetail> handleAsyncTimeout(
+			AsyncRequestTimeoutException ex,
+			HttpServletRequest request) {
+
+		LOG.warn("Asynchronous request timed out: {}", request.getRequestURI());
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+				.body(buildError(HttpStatus.SERVICE_UNAVAILABLE,
+						"The service did not answer in time", request));
 	}
 
 	/**

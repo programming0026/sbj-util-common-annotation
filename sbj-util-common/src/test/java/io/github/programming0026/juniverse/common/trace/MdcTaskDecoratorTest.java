@@ -83,6 +83,48 @@ class MdcTaskDecoratorTest {
 	}
 
 	/**
+	 * Gives a new trace id to a task whose submitter has none, as a scheduled method has.
+	 */
+	@Test
+	void aSubmitterWithoutTraceIdGivesTheTaskANewOne() throws Exception {
+		ExecutorService executor = Executors.newSingleThreadExecutor();
+		try {
+			String seen = capture(executor);
+
+			assertThat(seen).isNotBlank();
+			assertThat(executor.submit(() -> MDC.get("TRACE_TX")).get()).isNull();
+		} finally {
+			executor.shutdownNow();
+		}
+	}
+
+	/**
+	 * Makes the trace id when the task runs, so a task that repeats gets a different one each time.
+	 */
+	@Test
+	void aTaskThatRepeatsGetsADifferentTraceIdEachTime() throws Exception {
+		ExecutorService executor = Executors.newSingleThreadExecutor();
+		try {
+			String[] seen = new String[2];
+			Runnable task = decorator.decorate(() -> {
+				String id = MDC.get("TRACE_TX");
+				if (seen[0] == null) {
+					seen[0] = id;
+				} else {
+					seen[1] = id;
+				}
+			});
+			executor.submit(task).get();
+			executor.submit(task).get();
+
+			assertThat(seen[0]).isNotBlank();
+			assertThat(seen[1]).isNotBlank().isNotEqualTo(seen[0]);
+		} finally {
+			executor.shutdownNow();
+		}
+	}
+
+	/**
 	 * Gives back the value that a decorated task sees in the MDC.
 	 */
 	private String capture(ExecutorService executor) throws Exception {

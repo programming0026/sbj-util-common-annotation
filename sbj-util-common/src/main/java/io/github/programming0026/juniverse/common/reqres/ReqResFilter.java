@@ -21,6 +21,7 @@ import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -42,6 +43,9 @@ import java.util.stream.Stream;
 public class ReqResFilter extends OncePerRequestFilter {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(ReqResFilter.class);
+
+	/** Characters that are decoded each time when a body is truncated. */
+	private static final int DECODE_CHUNK = 8192;
 
 	/** The attributes. */
 	private final AnnotationAttributes attributes;
@@ -305,11 +309,17 @@ public class ReqResFilter extends OncePerRequestFilter {
 				.onMalformedInput(CodingErrorAction.REPLACE)
 				.onUnmappableCharacter(CodingErrorAction.REPLACE);
 		ByteBuffer input = ByteBuffer.wrap(bodyBytes, 0, maxBodySize);
-		int maxChars = (int) Math.ceil(maxBodySize * (double) decoder.maxCharsPerByte());
-		CharBuffer output = CharBuffer.allocate(maxChars);
-		// The input does not end here, so a character that is cut is not decoded and stays in the buffer
-		decoder.decode(input, output, false);
-		output.flip();
+		// The text is built in small pieces, so the memory follows the size of the text, not its worst case
+		StringBuilder output = new StringBuilder();
+		CharBuffer chunk = CharBuffer.allocate(DECODE_CHUNK);
+		CoderResult result;
+		do {
+			// The input does not end here, so a character that is cut is not decoded and stays in the input
+			result = decoder.decode(input, chunk, false);
+			chunk.flip();
+			output.append(chunk);
+			chunk.clear();
+		} while (result.isOverflow());
 
 		int loggedSize = input.position();
 		int originalSize = bodyBytes.length;

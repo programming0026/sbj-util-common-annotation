@@ -96,6 +96,13 @@ Le asigna un id de traza a cada petición.
 * **`@Async` y executors.** `@EnableTrace` registra un `TaskDecorator` que copia el MDC al hilo que ejecuta la
   tarea. Spring Boot lo aplica al executor de `@Async`. Un executor que crees tú necesita
   `executor.setTaskDecorator(new MdcTaskDecorator())`.
+* **`@Scheduled`.** El mismo decorador se aplica al scheduler. Ninguna petición inicia un método programado, así que
+  cada ejecución recibe un trace id nuevo. Lo mismo pasa con cualquier tarea que se envía desde un hilo sin trace id.
+* **`CompletableFuture.runAsync` sin executor.** Corre en el pool común de la JVM, al que la librería no llega, así
+  que el trace id se pierde. Pasa el executor de Spring, que sí tiene el decorador:
+  `CompletableFuture.runAsync(task, applicationTaskExecutor)`.
+* **Timeout de una petición asíncrona.** Si un `DeferredResult` o un `Callable` no termina a tiempo, el cliente
+  recibe un `503` con el cuerpo de error habitual y su trace id, y la respuesta se registra una sola vez.
 
 | Atributo | Por defecto | Descripción |
 |---|---|---|

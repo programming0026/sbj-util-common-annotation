@@ -18,6 +18,8 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArraySet;
+import org.slf4j.MDC;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -56,7 +60,8 @@ class AsyncRequestTest {
 	@EnableException
 	@EnableJackson
 	@EnableRequestResponse
-	@Import(LateController.class)
+	@EnableScheduling
+	@Import({ LateController.class, Ticker.class })
 	static class TestApp {
 	}
 
@@ -88,11 +93,38 @@ class AsyncRequestTest {
 		}
 
 		/**
+		 * Answers with a result that nobody sets, so the request ends by timeout.
+		 */
+		@GetMapping("/timeout")
+		DeferredResult<String> timeout() {
+			return new DeferredResult<>(300L);
+		}
+
+		/**
 		 * Answers with the result of a {@code Callable}, which runs in another thread.
 		 */
 		@GetMapping("/callable")
 		Callable<Map<String, String>> callable() {
 			return () -> Map.of("result", "callable");
+		}
+	}
+
+	/**
+	 * Scheduled method that records the trace id it runs with.
+	 */
+	private static class Ticker {
+		/** Trace ids seen by the runs of the scheduled method. */
+		static final CopyOnWriteArraySet<String> SEEN = new CopyOnWriteArraySet<>();
+
+		/**
+		 * Records the trace id of this run.
+		 */
+		@Scheduled(fixedDelay = 50)
+		void tick() {
+			String id = MDC.get("TRACE_TX");
+			if (id != null) {
+				SEEN.add(id);
+			}
 		}
 	}
 
@@ -207,5 +239,31 @@ class AsyncRequestTest {
 		assertThat(responses).hasSize(1);
 		assertThat(responses.getFirst()).contains("Status:200", "\"result\":\"done\"");
 		assertThat(messages("REQUEST")).hasSize(1);
+	}
+
+	/**
+	 * Ends a request whose result never arrives by timeout: the client gets a 503 with its trace id, and the
+	 * response is logged once.
+	 */
+	@Test
+	void aRequestThatTimesOutKeepsTheTraceIdAndIsLoggedOnce() throws Exception {
+		HttpResponse<String> response = get("/late/timeout", "late-timeout");
+
+		assertThat(response.statusCode()).isEqualTo(503);
+		assertThat(response.body()).contains("\"trace\":\"late-timeout\"", "did not answer in time");
+		assertThat(response.headers().firstValue("X-Trace-Id")).contains("late-timeout");
+		List<String> responses = messages("RESPONSE");
+		assertThat(responses).hasSize(1);
+		assertThat(responses.getFirst()).contains("Status:503");
+	}
+
+	/**
+	 * Gives each run of a scheduled method its own trace id, since no request started it.
+	 */
+	@Test
+	void eachRunOfAScheduledMethodHasItsOwnTraceId() {
+		await().atMost(Duration.ofSeconds(5)).until(() -> Ticker.SEEN.size() >= 2);
+
+		assertThat(Ticker.SEEN).hasSizeGreaterThanOrEqualTo(2);
 	}
 }
