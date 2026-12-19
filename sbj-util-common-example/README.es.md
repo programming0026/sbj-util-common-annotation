@@ -111,11 +111,3 @@ UTF-8. Cambia su página de códigos a UTF-8, o define `logging.charset.console`
 ```bash
 mvn verify
 ```
-
-En Windows, detén la aplicación antes de `verify`: una aplicación en ejecución bloquea el jar y el empaquetado
-falla. `mvn test` no se ve afectado.
-
-[`CustomerApiTest`](src/test/java/io/github/programming0026/juniverse/example/CustomerApiTest.java) arranca toda
-la aplicación y comprueba el CRUD, el trace id, el formato de los errores, los ejemplos de OpenAPI, y que
-`taxId`, el token de la URL y los headers no lleguen a los logs. `CustomerServiceTest` prueba los casos de
-uso sin Spring, y `ArchitectureTest` comprueba la regla de dependencias.

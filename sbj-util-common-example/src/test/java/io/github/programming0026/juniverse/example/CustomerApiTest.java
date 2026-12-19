@@ -136,7 +136,6 @@ class CustomerApiTest {
                     .header("Authorization", "Bearer abc-bearer")
                     .content(customer("Masked", "masked@example.com"))).andExpect(status().isCreated());
 
-            // The request is logged by another thread, after the response is sent
             List<String> messages = await().atMost(Duration.ofSeconds(5)).ignoreExceptions()
                     .until(() -> List.copyOf(logs.list).stream().map(ILoggingEvent::getFormattedMessage).toList(),
                             found -> found.stream().anyMatch(m -> m.startsWith("RESPONSE")));

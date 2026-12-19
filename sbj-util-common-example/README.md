@@ -110,11 +110,3 @@ The log file is always UTF-8.
 ```bash
 mvn verify
 ```
-
-On Windows, stop the application before `verify`: a running application locks the jar and the packaging fails.
-`mvn test` is not affected.
-
-[`CustomerApiTest`](src/test/java/io/github/programming0026/juniverse/example/CustomerApiTest.java) starts the
-whole application and checks the CRUD, the trace id, the error format, the OpenAPI examples, and that
-`taxId`, the token in the URL and the headers do not reach the logs. `CustomerServiceTest` tests the use cases
-without Spring, and `ArchitectureTest` checks the dependency rule.
