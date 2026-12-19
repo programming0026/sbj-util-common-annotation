@@ -207,12 +207,12 @@ class ReqResFilterTest {
 	@Test
 	void truncationDoesNotSplitACharacterOfSeveralBytes() throws Exception {
 		ReqResProperties twoBytes = run(5, request("ééééé"), "x");
-		ReqResProperties fourBytes = run(6, request("😀😀😀"), "x");
+		ReqResProperties fourBytes = run(6, request("\uD800\uDF48\uD800\uDF48\uD800\uDF48"), "x");
 		ReqResProperties nothingFits = run(1, request("€€"), "x");
 
 		assertThat(twoBytes.requestBody()).startsWith("éé" + System.lineSeparator())
 				.contains("[TRUNCATED: 6 bytes remaining, total size: 10 bytes]");
-		assertThat(fourBytes.requestBody()).startsWith("😀" + System.lineSeparator())
+		assertThat(fourBytes.requestBody()).startsWith("\uD800\uDF48" + System.lineSeparator())
 				.contains("[TRUNCATED: 8 bytes remaining, total size: 12 bytes]");
 		assertThat(nothingFits.requestBody()).startsWith(System.lineSeparator())
 				.contains("[TRUNCATED: 6 bytes remaining, total size: 6 bytes]");
