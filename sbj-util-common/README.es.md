@@ -394,12 +394,6 @@ mvn verify
 
 `verify` ejecuta las pruebas unitarias y de integración, y falla si el código no cumple:
 
-* **JaCoCo:** al menos 80 % de la complejidad del código cubierta (`target/jacoco-report`).
-* **Checkstyle:** sin violaciones con `config/checkstyle.xml` (líneas de hasta 120 caracteres, Javadoc en
-  inglés en tipos y campos, saltos de línea LF).
-
-Los saltos de línea están fijados a LF en `.gitattributes`.
-
 ## Licencia
 
 Este proyecto se distribuye bajo la [Apache License 2.0](LICENSE).

@@ -388,12 +388,6 @@ mvn verify
 
 `verify` runs the unit and integration tests, and fails if the code does not meet:
 
-* **JaCoCo:** at least 80 % of the code complexity covered (`target/jacoco-report`).
-* **Checkstyle:** no violations with `config/checkstyle.xml` (lines up to 120 characters, Javadoc in English
-  on types and fields, LF line endings).
-
-Line endings are fixed to LF in `.gitattributes`.
-
 ## License
 
 This project is licensed under the [Apache License 2.0](LICENSE).
