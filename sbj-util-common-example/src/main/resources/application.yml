@@ -1,6 +1,19 @@
 app:
   time-zone: America/Mexico_City
 
+example:
+  notifications:
+    url: http://localhost:${server.port:8080}/api/notifications
+  report:
+    delay: PT1M
+    initial-delay: PT30S
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
 swagger:
   title: "@project.name@"
   version: "${spring.profiles.active:default} - @project.version@"

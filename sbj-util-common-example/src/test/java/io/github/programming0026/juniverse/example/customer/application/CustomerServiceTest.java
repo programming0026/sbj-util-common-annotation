@@ -1,6 +1,8 @@
 package io.github.programming0026.juniverse.example.customer.application;
 
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerCommand;
+import io.github.programming0026.juniverse.example.customer.application.port.in.ImportReport;
+import io.github.programming0026.juniverse.example.customer.application.port.in.RejectedLine;
 import io.github.programming0026.juniverse.example.customer.application.port.out.CustomerRepository;
 import io.github.programming0026.juniverse.example.customer.domain.Customer;
 import io.github.programming0026.juniverse.example.customer.domain.CustomerNotFoundException;
@@ -28,8 +30,10 @@ class CustomerServiceTest {
 
     /** Fake repository that keeps the customers in memory. */
     private final InMemoryCustomerRepository repository = new InMemoryCustomerRepository();
+    /** Fake notifier that remembers the customers it was told about. */
+    private final List<Customer> notified = new ArrayList<>();
     /** The use cases under test. */
-    private final CustomerService service = new CustomerService(repository, CLOCK);
+    private final CustomerService service = new CustomerService(repository, CLOCK, notified::add);
 
     /**
      * Builds the data of a customer with the given name and email.
@@ -48,6 +52,70 @@ class CustomerServiceTest {
         assertThat(created.id()).isNotNull();
         assertThat(created.createdAt()).isEqualTo(LocalDateTime.of(2026, 12, 18, 10, 0));
         assertThat(service.findById(created.id())).isEqualTo(created);
+    }
+
+    /**
+     * Tells the notifier about the customer that was stored, with its id, and about no other.
+     */
+    @Test
+    void createTellsTheNotifierAboutTheStoredCustomer() {
+        Customer created = service.create(command("Ana", "ana@example.com"));
+
+        assertThat(notified).containsExactly(created);
+        assertThat(notified.getFirst().id()).isNotNull();
+    }
+
+    /**
+     * Does not tell the notifier about a customer that was rejected.
+     */
+    @Test
+    void aRejectedCreationIsNotNotified() {
+        service.create(command("Ana", "ana@example.com"));
+        notified.clear();
+
+        assertThatThrownBy(() -> service.create(command("Other", "ana@example.com")))
+                .isInstanceOf(EmailAlreadyUsedException.class);
+
+        assertThat(notified).isEmpty();
+    }
+
+    /**
+     * Imports the good lines and reports the others with their position and reason, without stopping.
+     */
+    @Test
+    void importStoresTheGoodLinesAndReportsTheOthers() {
+        ImportReport report = service.importFrom(java.util.Arrays.asList(
+                "Ana Torres,ana@example.com,TOAA800101ABC",
+                "",
+                "Luis,luis@example.com",
+                "Eva,not-an-email,TOAA800101ABC",
+                "Eva,eva@example.com,short",
+                "Ana Again,ANA@example.com,TOAA800101ABC",
+                null,
+                "Pedro Ruiz , pedro@example.com , RUPE800101XYZ"));
+
+        assertThat(report.created()).extracting(Customer::email).containsExactly("ana@example.com", "pedro@example.com");
+        assertThat(report.created()).extracting(Customer::name).containsExactly("Ana Torres", "Pedro Ruiz");
+        assertThat(report.rejected()).extracting(RejectedLine::number).containsExactly(2, 3, 4, 5, 6, 7);
+        assertThat(report.rejected()).extracting(RejectedLine::reason).containsExactly(
+                "The line is empty",
+                "Expected 3 fields (name,email,taxId) but found 2",
+                "The email is not valid: not-an-email",
+                "The tax id must have 8 to 13 uppercase letters or digits",
+                "A customer with that email already exists",
+                "The line is empty");
+        assertThat(notified).hasSize(2);
+    }
+
+    /**
+     * Reports nothing for an empty list.
+     */
+    @Test
+    void importOfNothingIsAnEmptyReport() {
+        ImportReport report = service.importFrom(List.of());
+
+        assertThat(report.created()).isEmpty();
+        assertThat(report.rejected()).isEmpty();
     }
 
     /**

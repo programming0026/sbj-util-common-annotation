@@ -1,7 +1,11 @@
 package io.github.programming0026.juniverse.example.customer.application;
 
+import io.github.programming0026.juniverse.common.pattern.Result;
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerCommand;
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerUseCases;
+import io.github.programming0026.juniverse.example.customer.application.port.in.ImportReport;
+import io.github.programming0026.juniverse.example.customer.application.port.in.RejectedLine;
+import io.github.programming0026.juniverse.example.customer.application.port.out.CustomerNotifier;
 import io.github.programming0026.juniverse.example.customer.application.port.out.CustomerRepository;
 import io.github.programming0026.juniverse.example.customer.domain.Customer;
 import io.github.programming0026.juniverse.example.customer.domain.CustomerNotFoundException;
@@ -9,6 +13,7 @@ import io.github.programming0026.juniverse.example.customer.domain.EmailAlreadyU
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -19,16 +24,19 @@ public class CustomerService implements CustomerUseCases {
 
     private final CustomerRepository repository;
     private final Clock clock;
+    private final CustomerNotifier notifier;
 
     /**
      * Creates the use cases.
      *
      * @param repository the output port used to store the customers
      * @param clock the clock that gives the creation date
+     * @param notifier the output port that tells that a customer was created
      */
-    public CustomerService(CustomerRepository repository, Clock clock) {
+    public CustomerService(CustomerRepository repository, Clock clock, CustomerNotifier notifier) {
         this.repository = repository;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     /**
@@ -43,8 +51,43 @@ public class CustomerService implements CustomerUseCases {
         if (repository.existsByEmail(command.email())) {
             throw new EmailAlreadyUsedException();
         }
-        return repository.save(Customer.create(
+        Customer created = repository.save(Customer.create(
                 command.name(), command.email(), command.taxId(), LocalDateTime.now(clock)));
+        notifier.customerCreated(created);
+        return created;
+    }
+
+    /**
+     * Creates the customers of a list of lines. Each line goes through its own {@link Result}, so the first
+     * rule that it breaks, or the error of storing it, is kept as text and the next lines go on.
+     *
+     * @param lines the lines to import
+     * @return the customers that were stored and the lines that were not
+     */
+    @Override
+    public ImportReport importFrom(List<String> lines) {
+        List<Customer> created = new ArrayList<>();
+        List<RejectedLine> rejected = new ArrayList<>();
+        for (int index = 0; index < lines.size(); index++) {
+            String line = lines.get(index);
+            int number = index + 1;
+            CustomerLineParser.parse(line)
+                    .flatMap(this::createOrExplain)
+                    .peek(created::add)
+                    .peekError(reason -> rejected.add(new RejectedLine(number, line, reason)));
+        }
+        return new ImportReport(List.copyOf(created), List.copyOf(rejected));
+    }
+
+    /**
+     * Creates a customer and gives the reason as text when it cannot be done, for instance a repeated email.
+     *
+     * @param command the data of the customer
+     * @return the stored customer, or why it was not stored
+     */
+    private Result<Customer, String> createOrExplain(CustomerCommand command) {
+        return Result.of(() -> create(command))
+                .mapError(error -> error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName());
     }
 
     /**

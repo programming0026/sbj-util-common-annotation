@@ -39,6 +39,31 @@
       ]
     },
     {
+      "id": "importCustomers",
+      "requests": [
+        {
+          "description": "TWO_LINES",
+          "example": { "lines": [ "Ana Torres,ana@example.com,TOAA800101ABC", "Luis Perez,luis@example" ] }
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "IMPORTED_WITH_REJECTED_LINES",
+          "example": {
+            "created": [
+              { "id": 1, "name": "Ana Torres", "email": "ana@example.com",
+                "taxId": "TOAA800101ABC", "createdAt": "2026-12-18T10:15:30.123" }
+            ],
+            "rejected": [
+              { "number": 2, "line": "Luis Perez,luis@example",
+                "reason": "Expected 3 fields (name,email,taxId) but found 2" }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "findById",
       "responses": [
         {

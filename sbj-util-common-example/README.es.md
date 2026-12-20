@@ -19,14 +19,17 @@ customer/
 │   ├── CustomerNotFoundException, EmailAlreadyUsedException
 ├── application/             lo que hace la aplicación
 │   ├── CustomerService          los casos de uso, Java puro
+│   ├── CustomerLineParser       las reglas de una línea de la importación, con Result
 │   └── port/
-│       ├── in/  CustomerUseCases, CustomerCommand     lo que se le puede pedir
-│       └── out/ CustomerRepository                    lo que la aplicación necesita
+│       ├── in/  CustomerUseCases, CustomerCommand, ImportReport, RejectedLine   lo que se le puede pedir
+│       └── out/ CustomerRepository, CustomerNotifier                            lo que la aplicación necesita
 └── infrastructure/          los adaptadores, una carpeta por tecnología
-    ├── web/          CustomerController, CustomerRequest/Response, CustomerResponseMapper,
-    │                 CustomerExceptionHandler
+    ├── web/          CustomerController, CustomerRequest/Response, CustomerImportRequest/Response,
+    │                 CustomerResponseMapper, CustomerExceptionHandler
     ├── persistence/  CustomerPersistenceAdapter, CustomerEntity, CustomerJpaRepository
-    └── config/       CustomerConfig (conecta los casos de uso), CustomerDataLoader
+    ├── notification/ HttpCustomerNotifier (@Async + RestClient + Try), NotificationController
+    ├── scheduling/   CustomerReportJob (@Scheduled)
+    └── config/       CustomerConfig (conecta los casos de uso), AsyncAndSchedulingConfig, CustomerDataLoader
 ```
 
 * **`domain`** no conoce Spring, JPA, HTTP ni la librería. Un cliente que no existe es una
@@ -39,7 +42,8 @@ customer/
 * La regla la comprueba
   [`ArchitectureTest`](src/test/java/io/github/programming0026/juniverse/example/customer/ArchitectureTest.java)
   (ArchUnit): si una clase del dominio importa Spring, o la aplicación importa la infraestructura, el build
-  falla.
+  falla. La aplicación sí puede usar `Try` y `Result` de la librería, porque el paquete `common.pattern` es Java
+  puro; cualquier otra clase de la librería sigue prohibida ahí.
 
 ## Ejecutarlo
 
@@ -81,6 +85,32 @@ curl -s localhost:8080/api/customers/99
 | `GET` | `/api/customers/{id}` | Obtiene un cliente (404 si no existe) |
 | `PUT` | `/api/customers/{id}` | Reemplaza un cliente |
 | `DELETE` | `/api/customers/{id}` | Elimina un cliente (204) |
+| `POST` | `/api/customers/import` | Crea muchos clientes desde líneas `name,email,taxId`; las líneas malas regresan con su motivo (200) |
+| `POST` / `GET` | `/api/notifications` | El "otro servicio" al que se avisa de cada cliente nuevo, y los avisos que recibió. Un aviso necesita un `customerId` positivo y un `email` bien formado (400 si no), y a un cliente se le avisa una sola vez (409 en un segundo aviso) |
+| `GET` | `/actuator/metrics/sbj.benchmark` | El tiempo de cada método `@Benchmark`, como métrica de Micrometer |
+
+### Sigue un trace id
+
+Crea un cliente con tu propio trace id y mira el log:
+
+```bash
+curl -s -X POST localhost:8080/api/customers -H "Content-Type: application/json" -H "X-Trace-Id: flow-1" \
+  -d '{"name":"Ana","email":"flow@example.com","taxId":"TOAA800101ABC"}'
+```
+
+El mismo `flow-1` aparece en la línea de la petición, en la línea del hilo `@Async` que envía el aviso
+(`Notice of customer 3 sent`), y en la línea del otro servicio (`Notice received for customer 3`), que lo recibió
+en el header `X-Trace-Id` de la llamada de `RestClient`. `curl localhost:8080/api/notifications` muestra el trace
+id que vio el otro servicio.
+
+```bash
+# importar: la primera línea se crea, la segunda se rechaza con su motivo
+curl -s -X POST localhost:8080/api/customers/import -H "Content-Type: application/json" \
+  -d '{"lines":["Carla Ruiz,carla@example.com,RUCA800101XYZ","Eva,not-an-email,RUCA800101XYZ"]}'
+
+# el tiempo del método create, por clase y método
+curl -s "localhost:8080/actuator/metrics/sbj.benchmark?tag=method:create"
+```
 
 ## Logs
 
@@ -104,6 +134,12 @@ UTF-8. Cambia su página de códigos a UTF-8, o define `logging.charset.console`
 | `@EnableJackson` | `ExampleApplication` | Un `ObjectMapper` preconfigurado; las fechas se escriben como texto ISO |
 | `@EnableSwagger` | `ExampleApplication`, [`customers.json`](src/main/resources/swagger-examples/customers.json) | Título, versión y descripción de OpenAPI desde las propiedades `swagger.*` de `application.yml` (se completan desde el `pom.xml`), y ejemplos de request y response leídos del archivo JSON. Los ejemplos 400, 404 y 409 usan el esquema `ServiceErrorResponse` que agrega la librería |
 | `Transformer` | `CustomerResponseMapper` | Convierte un cliente del dominio en su respuesta, uno o una lista completa |
+| `Result` | `CustomerLineParser`, `CustomerService.importFrom` | Cada línea de una importación pasa por una cadena de `filter` y `map`; la primera regla que incumple es su error, como texto, y las siguientes no se ejecutan. `Result.of` convierte la excepción de guardar un cliente (un email repetido) en el mismo tipo de error, así una línea mala no detiene la importación |
+| `Try` | `HttpCustomerNotifier` | La llamada al otro servicio va envuelta en `Try.of`: si falla, el cliente se crea igual y el fallo es un aviso en el log (`onFailure`) |
+| `@EnableTrace` y `@Async` | `HttpCustomerNotifier` | El aviso se envía en otro hilo, y sus líneas de log conservan el trace id de la petición |
+| `@EnableTrace` y `RestClient` | `HttpCustomerNotifier` | El cliente se construye con `RestClient.Builder`, así la librería agrega el header `X-Trace-Id` a la llamada y el otro servicio registra el mismo id |
+| `@EnableTrace` y `@Scheduled` | `CustomerReportJob` | Ninguna petición inicia la tarea, así que cada ejecución recibe su propio trace id, y todas sus líneas de log lo comparten |
+| `@EnableBenchmark` y Micrometer | `CustomerController` | Con Actuator en el proyecto, el tiempo de cada método `@Benchmark` también es la métrica `sbj.benchmark`, con las etiquetas `class` y `method` |
 | Placeholders | `ExampleApplication` | `${swagger.title}`, `${swagger.version}`, `${swagger.description}` y `${app.time-zone}` vienen de `application.yml` |
 
 ## Pruebas

@@ -1,6 +1,6 @@
 package io.github.programming0026.juniverse.example.customer.infrastructure.web;
 
-import io.github.programming0026.juniverse.common.converter.Transformer;
+import io.github.programming0026.juniverse.common.pattern.Transformer;
 import io.github.programming0026.juniverse.example.customer.domain.Customer;
 import org.springframework.stereotype.Component;
 

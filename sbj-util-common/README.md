@@ -26,9 +26,9 @@ configuration code.
 
 ```xml
 <dependency>
-    <groupId>io.github.programming0026.juniverse.common</groupId>
+    <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
@@ -102,6 +102,16 @@ Gives every request a trace id.
   `CompletableFuture.runAsync(task, applicationTaskExecutor)`.
 * **Timeout of an asynchronous request.** If a `DeferredResult` or a `Callable` does not finish in time, the client
   gets a `503` with the usual error body and its trace id, and the response is logged once.
+* **Calls to other services.** The trace id also goes out in the header (`traceName`) of the calls that the service
+  makes with `RestClient` and `WebClient`, so the next service keeps the same id in its logs. It works for the
+  clients that Spring Boot builds, so inject `RestClient.Builder` or `WebClient.Builder`; a client made with
+  `RestClient.create()` does not have it. Each one is used only when the application has that client, so the
+  library adds no dependency. A header that the call already has is kept, and a call made outside of a request has
+  no trace id to send. With `WebClient` the id is read when the call is subscribed, so a pipeline that subscribes
+  from another thread goes without it. To add it by hand: `new TraceClientInterceptor("X-Trace-Id")` for
+  `RestClient`, and `new TraceExchangeFilter("X-Trace-Id")` for `WebClient`. `RestTemplate` is not configured,
+  because Spring marks it for removal in Spring Framework 8; if you still use one, add the interceptor to it
+  yourself with `restTemplate.getInterceptors().add(new TraceClientInterceptor("X-Trace-Id"))`.
 
 | Attribute | Default | Description |
 |---|---|---|
@@ -220,6 +230,17 @@ BENCHMARK - OrderService.create | Time: 00:00:00:042 | Heap: 1.25 MB | Non-Heap:
 The measure is logged even if the method throws. Memory numbers are approximate: they are the difference of
 the JVM heap before and after the call, so they are affected by other threads and the garbage collector.
 
+### Metrics
+
+When the application has Micrometer (for example with `spring-boot-starter-micrometer-metrics`), the time of each
+measured method is also published in its `MeterRegistry` as the timer `sbj.benchmark`, with the tags `class` and
+`method`. It appears in `/actuator/metrics/sbj.benchmark` and in any monitoring system that Micrometer exports to.
+It is recorded also when the method throws. The memory is not published, for the reason above; Micrometer already
+has the `jvm.memory.*` metrics. Without Micrometer nothing changes and the library adds no dependency.
+
+To send the times somewhere else, declare a bean that implements `BenchmarkListener`; each one receives the
+metrics of every execution. A listener that throws is logged and does not affect the measured method.
+
 ## `@EnableJackson`
 
 Registers a Jackson 3 `ObjectMapper` bean named `customObjectMapper`. The java.time and JDK 8 modules are
@@ -312,8 +333,52 @@ Rules:
 | Class | Description |
 |---|---|
 | `Transformer<D, E>` | Interface to convert an entity into a DTO, with a default method for lists (`null` gives an empty list) |
+| `Try<T>` | The outcome of an operation that may throw: a success with a value, or a failure with the exception |
+| `Result<T, E>` | The outcome of an operation with a typed error: a success with a value, or a failure with an error of your own type |
 | `DateUtil` | Formats milliseconds and `LocalDateTime` values (`yyyy-MM-dd HH:mm:ss` by default) and durations as `HH:mm:ss:SSS` |
 | `ServiceException` | Runtime exception with an HTTP status, used by the exception handler |
+
+`Transformer`, `Try` and `Result` are in the package `io.github.programming0026.juniverse.common.pattern`.
+
+### `Try`
+
+Wraps a call that may throw, even a checked exception, so the failure is a value and not a `try`/`catch`:
+
+```java
+int port = Try.of(() -> Integer.parseInt(text))
+        .onFailure(error -> log.warn("Invalid port: {}", error.getMessage()))
+        .getOrElse(8080);
+```
+
+`map`, `flatMap` and `recover` also capture what their function throws. `get()` on a failure throws the same
+exception when it is unchecked, and a `NoSuchElementException` when it is checked. `getCause()` on a success
+throws `UnsupportedOperationException`.
+
+### `Result`
+
+Like `Try`, but the error is any type, so a rule that is not met does not need an exception. It is a sealed
+interface, so a `switch` over its two variants needs no `default`:
+
+```java
+Result<User, String> found = Result.fromOptional(repository.findById(id), () -> "User not found: " + id);
+
+String message = switch (found.filter(User::active, user -> "User is disabled: " + user.name())) {
+    case Result.Success<User, String>(var user) -> "Hello " + user.name();
+    case Result.Failure<User, String>(var error) -> error;
+};
+```
+
+| Method | What it does |
+|---|---|
+| `success`, `failure`, `of`, `fromOptional` | Create a result. `of` captures an exception as the error |
+| `map`, `flatMap`, `mapError`, `filter`, `zip` | Transform it; a failure goes through unchanged |
+| `recover`, `recoverWith` | Replace a failure with a value or with another result |
+| `fold`, `getOrElse`, `getOrElseGet`, `orElseThrow`, `getError` | Get out of it |
+| `peek`, `peekError`, `toOptional`, `stream` | Look at it or convert it |
+| `sequence` | Joins a list of results; it stops at the first failure |
+
+Neither the value nor the error of a `Result` can be `null`. If the supplier of `Result.of` returns `null`, the
+result is a failure with a `NullPointerException`.
 
 ## Building
 

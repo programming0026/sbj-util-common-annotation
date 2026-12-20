@@ -137,6 +137,57 @@ class CustomerApiTest {
     }
 
     /**
+     * Imports a list of lines: the good ones are created, and each bad one comes back with its position and its
+     * reason, without making the request fail.
+     */
+    @Test
+    void importCreatesTheGoodLinesAndReportsTheOthers() throws Exception {
+        String body = """
+                {"lines":["Ana Import,import-ana@example.com,TOAA800101ABC","","Luis,luis-import@example.com",
+                          "Eva,import-ana@example.com,TOAA800101ABC"]}
+                """;
+
+        mockMvc.perform(post("/api/customers/import").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.created.length()").value(1))
+                .andExpect(jsonPath("$.created[0].email").value("import-ana@example.com"))
+                .andExpect(jsonPath("$.created[0].taxId").value("TOAA800101ABC"))
+                .andExpect(jsonPath("$.rejected.length()").value(3))
+                .andExpect(jsonPath("$.rejected[0].number").value(2))
+                .andExpect(jsonPath("$.rejected[0].reason").value("The line is empty"))
+                .andExpect(jsonPath("$.rejected[1].reason")
+                        .value("Expected 3 fields (name,email,taxId) but found 2"))
+                .andExpect(jsonPath("$.rejected[2].reason").value("A customer with that email already exists"));
+    }
+
+    /**
+     * Answers 400 when the request has no lines at all, since that is a mistake of the caller and not of a line.
+     */
+    @Test
+    void importWithoutLinesIsABadRequest() throws Exception {
+        mockMvc.perform(post("/api/customers/import").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/customers/import").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lines\":[]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * Publishes the time of the methods marked with {@code @Benchmark} as the metric {@code sbj.benchmark}, which
+     * the metrics endpoint of Actuator shows by class and method.
+     */
+    @Test
+    void theBenchmarkTimesArePublishedAsMetrics() throws Exception {
+        create("metrics@example.com");
+
+        mockMvc.perform(get("/actuator/metrics/sbj.benchmark").param("tag", "method:create"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("sbj.benchmark"))
+                .andExpect(jsonPath("$.measurements[?(@.statistic=='COUNT')].value").value(
+                        org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.greaterThan(0.0))));
+    }
+
+    /**
      * Builds the OpenAPI document with the responses and the error schema of the examples file.
      */
     @Test
@@ -148,6 +199,10 @@ class CustomerApiTest {
                 .andExpect(jsonPath("$.paths['/api/customers'].post.responses['400']"
                         + ".content['application/json'].schema['$ref']")
                         .value("#/components/schemas/ServiceErrorResponse"))
+                .andExpect(jsonPath("$.paths['/api/customers/import'].post.requestBody.content['application/json']"
+                        + ".examples.TWO_LINES").exists())
+                .andExpect(jsonPath("$.paths['/api/customers/import'].post.responses['200'].content"
+                        + "['*/*'].examples.IMPORTED_WITH_REJECTED_LINES").exists())
                 .andExpect(jsonPath("$.components.schemas.ServiceErrorResponse").exists());
     }
 

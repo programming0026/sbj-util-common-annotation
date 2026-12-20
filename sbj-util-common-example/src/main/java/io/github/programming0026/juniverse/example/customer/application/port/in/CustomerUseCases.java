@@ -22,6 +22,15 @@ public interface CustomerUseCases {
     Customer create(CustomerCommand command);
 
     /**
+     * Creates the customers of a list of lines, {@code name,email,taxId} each. A line that is not valid, or
+     * whose email is already used, is reported and does not stop the others.
+     *
+     * @param lines the lines to import
+     * @return the customers that were stored and the lines that were not
+     */
+    ImportReport importFrom(List<String> lines);
+
+    /**
      * Lists all the customers.
      *
      * @return the customers, empty if there is none

@@ -3,7 +3,10 @@ package io.github.programming0026.juniverse.common.trace;
 import io.github.programming0026.juniverse.common.autoconfigure.EnableTrace;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.restclient.RestClientCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.webclient.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -52,6 +55,59 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	@Bean
 	TaskDecorator mdcTaskDecorator() {
 		return new MdcTaskDecorator();
+	}
+
+	/**
+	 * The interceptor that adds the trace id to the calls of {@code RestClient}.
+	 *
+	 * @return the interceptor
+	 */
+	@Bean
+	TraceClientInterceptor traceClientInterceptor() {
+		return new TraceClientInterceptor(attributes.getString("traceName"));
+	}
+
+	/**
+	 * Adds the interceptor to the {@code RestClient} that Spring Boot builds.
+	 * It is used only when the application has the REST client of Spring Boot.
+	 */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "org.springframework.boot.restclient.RestClientCustomizer")
+	static class RestClients {
+
+		/**
+		 * The customizer of the {@code RestClient} builders.
+		 *
+		 * @param interceptor the interceptor
+		 * @return the customizer
+		 */
+		@Bean
+		RestClientCustomizer traceRestClientCustomizer(
+				TraceClientInterceptor interceptor) {
+			return builder -> builder.requestInterceptor(interceptor);
+		}
+	}
+
+	/**
+	 * Adds the filter to the {@code WebClient} that Spring Boot builds.
+	 * It is used only when the application has the web client of Spring Boot.
+	 */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "org.springframework.boot.webclient.WebClientCustomizer")
+	static class WebClients {
+
+		/**
+		 * The customizer of the {@code WebClient} builders.
+		 *
+		 * @param interceptor the interceptor of the other clients, which knows the name of the header
+		 * @return the customizer
+		 */
+		@Bean
+		WebClientCustomizer traceWebClientCustomizer(
+				TraceClientInterceptor interceptor) {
+			TraceExchangeFilter filter = new TraceExchangeFilter(interceptor.traceName());
+			return builder -> builder.filter(filter);
+		}
 	}
 
 	/**

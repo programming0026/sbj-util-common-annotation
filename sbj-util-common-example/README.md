@@ -18,14 +18,17 @@ customer/
 │   ├── CustomerNotFoundException, EmailAlreadyUsedException
 ├── application/             what the application does
 │   ├── CustomerService          the use cases, plain Java
+│   ├── CustomerLineParser       the rules of a line of the import, with Result
 │   └── port/
-│       ├── in/  CustomerUseCases, CustomerCommand     what the outside can ask
-│       └── out/ CustomerRepository                    what the application needs
+│       ├── in/  CustomerUseCases, CustomerCommand, ImportReport, RejectedLine   what the outside can ask
+│       └── out/ CustomerRepository, CustomerNotifier                            what the application needs
 └── infrastructure/          the adapters, one folder for each technology
-    ├── web/          CustomerController, CustomerRequest/Response, CustomerResponseMapper,
-    │                 CustomerExceptionHandler
+    ├── web/          CustomerController, CustomerRequest/Response, CustomerImportRequest/Response,
+    │                 CustomerResponseMapper, CustomerExceptionHandler
     ├── persistence/  CustomerPersistenceAdapter, CustomerEntity, CustomerJpaRepository
-    └── config/       CustomerConfig (wires the use cases), CustomerDataLoader
+    ├── notification/ HttpCustomerNotifier (@Async + RestClient + Try), NotificationController
+    ├── scheduling/   CustomerReportJob (@Scheduled)
+    └── config/       CustomerConfig (wires the use cases), AsyncAndSchedulingConfig, CustomerDataLoader
 ```
 
 * **`domain`** does not know Spring, JPA, HTTP or the library. A missing customer is a
@@ -38,7 +41,8 @@ customer/
 * The rule is checked by
   [`ArchitectureTest`](src/test/java/io/github/programming0026/juniverse/example/customer/ArchitectureTest.java)
   (ArchUnit): if a class of the domain imports Spring, or the application imports the infrastructure, the build
-  fails.
+  fails. The application may use `Try` and `Result` of the library, because the package `common.pattern` is
+  plain Java; any other class of the library is still forbidden there.
 
 ## Run it
 
@@ -80,6 +84,32 @@ curl -s localhost:8080/api/customers/99
 | `GET` | `/api/customers/{id}` | Gets one customer (404 if it does not exist) |
 | `PUT` | `/api/customers/{id}` | Replaces a customer |
 | `DELETE` | `/api/customers/{id}` | Deletes a customer (204) |
+| `POST` | `/api/customers/import` | Creates many customers from lines `name,email,taxId`; the bad lines come back with their reason (200) |
+| `POST` / `GET` | `/api/notifications` | The "other service" that is told about each new customer, and the notices it received. A notice needs a positive `customerId` and a well-formed `email` (400 otherwise), and a customer is told about once (409 for a second notice) |
+| `GET` | `/actuator/metrics/sbj.benchmark` | The time of every `@Benchmark` method, as a Micrometer metric |
+
+### Follow a trace id
+
+Create a customer with your own trace id, and look at the log:
+
+```bash
+curl -s -X POST localhost:8080/api/customers -H "Content-Type: application/json" -H "X-Trace-Id: flow-1" \
+  -d '{"name":"Ana","email":"flow@example.com","taxId":"TOAA800101ABC"}'
+```
+
+The same `flow-1` appears in the line of the request, in the line of the `@Async` thread that sends the notice
+(`Notice of customer 3 sent`), and in the line of the other service (`Notice received for customer 3`), which got
+it in the `X-Trace-Id` header of the `RestClient` call. `curl localhost:8080/api/notifications` shows the trace id
+that the other service saw.
+
+```bash
+# import: the first line is created, the second is rejected with its reason
+curl -s -X POST localhost:8080/api/customers/import -H "Content-Type: application/json" \
+  -d '{"lines":["Carla Ruiz,carla@example.com,RUCA800101XYZ","Eva,not-an-email,RUCA800101XYZ"]}'
+
+# the time of the create method, by class and method
+curl -s "localhost:8080/actuator/metrics/sbj.benchmark?tag=method:create"
+```
 
 ## Logs
 
@@ -103,6 +133,12 @@ The log file is always UTF-8.
 | `@EnableJackson` | `ExampleApplication` | A preconfigured `ObjectMapper`; dates are written as ISO text |
 | `@EnableSwagger` | `ExampleApplication`, [`customers.json`](src/main/resources/swagger-examples/customers.json) | OpenAPI title, version and description from the `swagger.*` properties of `application.yml` (filled in from the `pom.xml`), plus request and response examples read from the JSON file. The 400, 404 and 409 examples use the `ServiceErrorResponse` schema that the library adds |
 | `Transformer` | `CustomerResponseMapper` | Converts a domain customer into its response, one or a whole list |
+| `Result` | `CustomerLineParser`, `CustomerService.importFrom` | Each line of an import goes through a chain of `filter` and `map`; the first rule that it breaks is its error, as text, and the next rules do not run. `Result.of` turns the exception of storing a customer (a repeated email) into the same kind of error, so one bad line does not stop the import |
+| `Try` | `HttpCustomerNotifier` | The call to the other service is wrapped in `Try.of`: if it fails, the customer is still created and the failure is a warning in the log (`onFailure`) |
+| `@EnableTrace` and `@Async` | `HttpCustomerNotifier` | The notice is sent in another thread, and its log lines keep the trace id of the request |
+| `@EnableTrace` and `RestClient` | `HttpCustomerNotifier` | The client is built from `RestClient.Builder`, so the library adds the `X-Trace-Id` header to the call and the other service logs the same id |
+| `@EnableTrace` and `@Scheduled` | `CustomerReportJob` | No request starts the job, so each run gets its own trace id, and all its log lines share it |
+| `@EnableBenchmark` and Micrometer | `CustomerController` | With Actuator in the project, the time of each `@Benchmark` method is also the metric `sbj.benchmark`, tagged with `class` and `method` |
 | Placeholders | `ExampleApplication` | `${swagger.title}`, `${swagger.version}`, `${swagger.description}` and `${app.time-zone}` come from `application.yml` |
 
 ## Tests

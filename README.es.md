@@ -8,7 +8,7 @@ forma sin copiar código de configuración. Este repositorio contiene la librer�
 
 | Carpeta | Qué es |
 |---|---|
-| [`sbj-util-common`](sbj-util-common) | La librería (`io.github.programming0026.juniverse.common:sbj-util-common`) |
+| [`sbj-util-common`](sbj-util-common) | La librería (`io.github.programming0026:sbj-util-common`) |
 | [`sbj-util-common-example`](sbj-util-common-example) | Un CRUD de clientes con H2, con arquitectura limpia (hexagonal), que muestra cada anotación funcionando |
 
 ## La librería
@@ -26,9 +26,9 @@ Requisitos: Java 21, Spring Boot 4.x y una aplicación Spring MVC (servlet).
 
 ```xml
 <dependency>
-    <groupId>io.github.programming0026.juniverse.common</groupId>
+    <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 

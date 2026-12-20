@@ -5,7 +5,12 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
 import io.github.programming0026.juniverse.common.util.LogCapture;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.env.MockEnvironment;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -133,13 +138,40 @@ class BenchmarkTest {
 	}
 
 	/**
+	 * Gives the metric to the listeners, and keeps going when one of them fails.
+	 */
+	@Test
+	void serviceTellsTheListenersAndSurvivesOneThatFails() {
+		List<BenchmarkProperties> received = new ArrayList<>();
+		BenchmarkListener failing = metric -> {
+			throw new IllegalStateException("broken");
+		};
+		BenchmarkService real = new BenchmarkService(List.of(failing, received::add));
+		BenchmarkProperties metric = BenchmarkProperties.builder().className("C").methodName("m").build();
+
+		real.printMetric(metric);
+
+		assertThat(received).containsExactly(metric);
+	}
+
+	/**
+	 * Gives an empty provider of listeners, as an application without any has.
+	 */
+	@SuppressWarnings("unchecked")
+	private static ObjectProvider<BenchmarkListener> noListeners() {
+		ObjectProvider<BenchmarkListener> listeners = mock(ObjectProvider.class);
+		when(listeners.orderedStream()).thenReturn(Stream.empty());
+		return listeners;
+	}
+
+	/**
 	 * Creates the beans of the configuration.
 	 */
 	@Test
 	void configCreatesBeans() {
 		BenchmarkConfig config = new BenchmarkConfig();
-		assertThat(config.benchmarkService()).isNotNull();
-		assertThat(config.benchmarkAspect(environment)).isNotNull();
+		assertThat(config.benchmarkService(noListeners())).isNotNull();
+		assertThat(config.benchmarkAspect(service, environment)).isNotNull();
 	}
 
 	/**
@@ -148,7 +180,7 @@ class BenchmarkTest {
 	@Test
 	void logsThatTheAnnotationStarted() {
 		assertThat(LogCapture.infoOf(BenchmarkConfig.class,
-				() -> new BenchmarkConfig().benchmarkAspect(environment)))
+				() -> new BenchmarkConfig().benchmarkAspect(service, environment)))
 				.containsExactly("Enable benchmark");
 	}
 }

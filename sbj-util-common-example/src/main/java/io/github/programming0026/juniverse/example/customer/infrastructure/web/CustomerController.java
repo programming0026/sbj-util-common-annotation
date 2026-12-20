@@ -3,6 +3,7 @@ package io.github.programming0026.juniverse.example.customer.infrastructure.web;
 import io.github.programming0026.juniverse.common.autoconfigure.Benchmark;
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerCommand;
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerUseCases;
+import io.github.programming0026.juniverse.example.customer.application.port.in.ImportReport;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -57,6 +58,19 @@ public class CustomerController {
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerResponse create(@Valid @RequestBody CustomerRequest request) {
         return mapper.transform(useCases.create(toCommand(request)));
+    }
+
+    /**
+     * Creates the customers of a list of lines. {@code POST /api/customers/import}. Always answers with
+     * status 200: the lines that could not be stored come back in {@code rejected}, with their reason.
+     *
+     * @param request the lines, {@code name,email,taxId} each
+     * @return the customers that were created and the lines that were rejected
+     */
+    @PostMapping("/import")
+    public CustomerImportResponse importCustomers(@Valid @RequestBody CustomerImportRequest request) {
+        ImportReport report = useCases.importFrom(request.lines());
+        return new CustomerImportResponse(mapper.transform(report.created()), report.rejected());
     }
 
     /**

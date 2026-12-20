@@ -26,9 +26,9 @@ proyecto se comporten igual sin copiar código de configuración.
 
 ```xml
 <dependency>
-    <groupId>io.github.programming0026.juniverse.common</groupId>
+    <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
@@ -103,6 +103,16 @@ Le asigna un id de traza a cada petición.
   `CompletableFuture.runAsync(task, applicationTaskExecutor)`.
 * **Timeout de una petición asíncrona.** Si un `DeferredResult` o un `Callable` no termina a tiempo, el cliente
   recibe un `503` con el cuerpo de error habitual y su trace id, y la respuesta se registra una sola vez.
+* **Llamadas a otros servicios.** El trace id también sale en el header (`traceName`) de las llamadas que el
+  servicio hace con `RestClient` y `WebClient`, así el siguiente servicio conserva el mismo id en sus logs.
+  Funciona con los clientes que construye Spring Boot, así que inyecta `RestClient.Builder` o `WebClient.Builder`;
+  un cliente creado con `RestClient.create()` no lo tiene. Cada uno se usa solo si la aplicación tiene ese
+  cliente, así que la librería no agrega dependencias. Un header que la llamada ya tenga se respeta, y una llamada
+  hecha fuera de una petición no tiene trace id que enviar. Con `WebClient` el id se lee cuando se suscribe la
+  llamada, así que un pipeline que se suscribe desde otro hilo sale sin él. Para agregarlo a mano:
+  `new TraceClientInterceptor("X-Trace-Id")` en `RestClient`, y `new TraceExchangeFilter("X-Trace-Id")` en
+  `WebClient`. `RestTemplate` no se configura, porque Spring lo marca para eliminar en Spring Framework 8; si aún
+  usas uno, agrégale tú el interceptor con `restTemplate.getInterceptors().add(new TraceClientInterceptor("X-Trace-Id"))`.
 
 | Atributo | Por defecto | Descripción |
 |---|---|---|
@@ -224,6 +234,18 @@ La medición se registra aunque el método lance una excepción. Los números de
 diferencia del heap de la JVM antes y después de la llamada, por lo que les afectan otros hilos y el
 recolector de basura.
 
+### Métricas
+
+Cuando la aplicación tiene Micrometer (por ejemplo con `spring-boot-starter-micrometer-metrics`), el tiempo de
+cada método medido también se publica en su `MeterRegistry` como el timer `sbj.benchmark`, con las etiquetas
+`class` y `method`. Aparece en `/actuator/metrics/sbj.benchmark` y en cualquier sistema de monitoreo al que
+Micrometer exporte. Se registra también cuando el método lanza una excepción. La memoria no se publica, por la
+razón de arriba; Micrometer ya tiene las métricas `jvm.memory.*`. Sin Micrometer nada cambia y la librería no
+agrega dependencias.
+
+Para enviar los tiempos a otro lugar, declara un bean que implemente `BenchmarkListener`; cada uno recibe las
+métricas de cada ejecución. Un listener que lanza una excepción se registra y no afecta al método medido.
+
 ## `@EnableJackson`
 
 Registra un bean `ObjectMapper` de Jackson 3 llamado `customObjectMapper`. Los módulos de java.time y JDK 8
@@ -316,8 +338,53 @@ Reglas:
 | Clase | Descripción |
 |---|---|
 | `Transformer<D, E>` | Interfaz para convertir una entidad en un DTO, con un método por defecto para listas (`null` da una lista vacía) |
+| `Try<T>` | El resultado de una operación que puede lanzar una excepción: un éxito con un valor, o un fallo con la excepción |
+| `Result<T, E>` | El resultado de una operación con un error tipado: un éxito con un valor, o un fallo con un error de tu propio tipo |
 | `DateUtil` | Da formato a milisegundos y a `LocalDateTime` (`yyyy-MM-dd HH:mm:ss` por defecto) y a duraciones como `HH:mm:ss:SSS` |
 | `ServiceException` | Excepción de ejecución con un código HTTP, usada por el manejador de excepciones |
+
+`Transformer`, `Try` y `Result` están en el paquete `io.github.programming0026.juniverse.common.pattern`.
+
+### `Try`
+
+Envuelve una llamada que puede lanzar una excepción, incluso una comprobada, así el fallo es un valor y no un
+`try`/`catch`:
+
+```java
+int port = Try.of(() -> Integer.parseInt(text))
+        .onFailure(error -> log.warn("Puerto inválido: {}", error.getMessage()))
+        .getOrElse(8080);
+```
+
+`map`, `flatMap` y `recover` también capturan lo que lance su función. `get()` en un fallo lanza la misma
+excepción cuando no es comprobada, y una `NoSuchElementException` cuando sí lo es. `getCause()` en un éxito lanza
+`UnsupportedOperationException`.
+
+### `Result`
+
+Como `Try`, pero el error es de cualquier tipo, así una regla que no se cumple no necesita una excepción. Es una
+interfaz sellada, por eso un `switch` sobre sus dos variantes no necesita `default`:
+
+```java
+Result<User, String> found = Result.fromOptional(repository.findById(id), () -> "Usuario no encontrado: " + id);
+
+String message = switch (found.filter(User::active, user -> "Usuario deshabilitado: " + user.name())) {
+    case Result.Success<User, String>(var user) -> "Hola " + user.name();
+    case Result.Failure<User, String>(var error) -> error;
+};
+```
+
+| Método | Qué hace |
+|---|---|
+| `success`, `failure`, `of`, `fromOptional` | Crean un resultado. `of` captura una excepción como error |
+| `map`, `flatMap`, `mapError`, `filter`, `zip` | Lo transforman; un fallo pasa sin cambios |
+| `recover`, `recoverWith` | Reemplazan un fallo por un valor o por otro resultado |
+| `fold`, `getOrElse`, `getOrElseGet`, `orElseThrow`, `getError` | Sacan el valor |
+| `peek`, `peekError`, `toOptional`, `stream` | Lo miran o lo convierten |
+| `sequence` | Une una lista de resultados; se detiene en el primer fallo |
+
+Ni el valor ni el error de un `Result` pueden ser `null`. Si el supplier de `Result.of` devuelve `null`, el
+resultado es un fallo con una `NullPointerException`.
 
 ## Compilación
 

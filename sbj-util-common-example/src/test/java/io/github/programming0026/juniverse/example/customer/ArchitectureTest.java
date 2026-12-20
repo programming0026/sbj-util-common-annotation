@@ -5,6 +5,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -56,12 +58,15 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage(BASE + ".infrastructure..");
 
     /**
-     * The use cases do not use Spring, Jakarta, Jackson, Swagger or the library.
+     * The use cases do not use Spring, Jakarta, Jackson, Swagger or the library, with one exception: the package
+     * {@code pattern} of the library ({@code Try}, {@code Result}) is plain Java, with no framework in it, so
+     * the use cases may use it.
      */
     @ArchTest
     static final ArchRule APPLICATION_HAS_NO_FRAMEWORK = noClasses()
             .that().resideInAPackage(BASE + ".application..")
-            .should().dependOnClassesThat().resideInAnyPackage(FRAMEWORKS);
+            .should().dependOnClassesThat(resideInAnyPackage(FRAMEWORKS)
+                    .and(resideOutsideOfPackage("io.github.programming0026.juniverse.common.pattern..")));
 
     /**
      * The web adapters do not use the persistence ones.

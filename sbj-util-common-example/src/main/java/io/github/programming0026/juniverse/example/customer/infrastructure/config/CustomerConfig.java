@@ -2,6 +2,7 @@ package io.github.programming0026.juniverse.example.customer.infrastructure.conf
 
 import io.github.programming0026.juniverse.example.customer.application.CustomerService;
 import io.github.programming0026.juniverse.example.customer.application.port.in.CustomerUseCases;
+import io.github.programming0026.juniverse.example.customer.application.port.out.CustomerNotifier;
 import io.github.programming0026.juniverse.example.customer.application.port.out.CustomerRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -33,10 +34,11 @@ public class CustomerConfig {
      *
      * @param repository the output port, implemented by the persistence adapter
      * @param clock the clock
+     * @param notifier the output port that tells that a customer was created
      * @return the use cases
      */
     @Bean
-    CustomerUseCases customerUseCases(CustomerRepository repository, Clock clock) {
-        return new CustomerService(repository, clock);
+    CustomerUseCases customerUseCases(CustomerRepository repository, Clock clock, CustomerNotifier notifier) {
+        return new CustomerService(repository, clock, notifier);
     }
 }

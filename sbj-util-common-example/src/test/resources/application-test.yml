@@ -1,0 +1,7 @@
+# The tests do not send the notice of a new customer to any server, since port 8080 may be a running copy of
+# the application. The tests that need it set the address themselves.
+example:
+  notifications:
+    url: ""
+  report:
+    initial-delay: PT1H
