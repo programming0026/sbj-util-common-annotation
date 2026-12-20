@@ -10,7 +10,7 @@
     </parent>
     <groupId>io.github.programming0026.juniverse.example</groupId>
     <artifactId>sbj-util-common-example</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <name>sbj-util-common-example</name>
     <description>Customers CRUD that shows how to use the annotations of sbj-util-common.</description>
     <properties>

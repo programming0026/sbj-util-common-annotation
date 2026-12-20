@@ -12,7 +12,7 @@
     <artifactId>sbj-util-common</artifactId>
     <version>2.0.0</version>
     <name>sbj-util-common</name>
-    <description>Opt-in annotations for Spring Boot web applications that add trace ids, request and response logging with data masking, a global exception handler, benchmark timing, Jackson 3 configuration and OpenAPI examples.</description>
+    <description>Opt-in annotations for Spring Boot 4 web applications: trace ids, request and response logging with data masking, a global exception handler, benchmark metrics, Jackson 3 and OpenAPI examples.</description>
     <packaging>jar</packaging>
     <url>https://github.com/programming0026/sbj-util-common-annotation</url>
     <licenses>
