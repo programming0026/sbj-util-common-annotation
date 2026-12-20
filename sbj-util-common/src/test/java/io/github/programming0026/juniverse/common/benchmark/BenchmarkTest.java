@@ -128,7 +128,7 @@ class BenchmarkTest {
 		BenchmarkService real = new BenchmarkService();
 		BenchmarkProperties.Builder builder = BenchmarkProperties.builder()
 				.className("C").methodName("m").executionTimeMs(1500)
-				.heapMemoryUsedBytes(1024 * 1024).nonHeapMemoryUsedBytes(2048).memoryUsedBytes(4096);
+				.allocatedBytes(4096);
 
 		real.printMetric(builder.includeMemory(true).build());
 		real.printMetric(builder.includeMemory(false).build());

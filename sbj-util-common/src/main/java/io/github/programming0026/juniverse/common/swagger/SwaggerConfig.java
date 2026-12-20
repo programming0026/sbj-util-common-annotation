@@ -40,7 +40,7 @@ public class SwaggerConfig implements ImportAware, EnvironmentAware {
 	 * @return the customiser
 	 */
 	@Bean
-	OpenApiCustomiserConfig openApiCustomiser(HttpServletRequest request, ResourcePatternResolver resolver,
+	public OpenApiCustomiserConfig openApiCustomiser(HttpServletRequest request, ResourcePatternResolver resolver,
 			ObjectProvider<GlobalExceptionHandler> exceptionHandler) {
 		GlobalExceptionHandler handler = exceptionHandler.getIfAvailable();
 		Schema<?> errorSchema = handler == null
@@ -55,7 +55,7 @@ public class SwaggerConfig implements ImportAware, EnvironmentAware {
 	 * @return the open API
 	 */
 	@Bean
-	OpenAPI openAPI() {
+	public OpenAPI openAPI() {
 		LOG.info("Enable swagger");
 		return new OpenAPI().info(getInfo())
 				.addServersItem(new Server().url(Constants.SWAGGER_PATH_DEFAULT));
@@ -67,7 +67,7 @@ public class SwaggerConfig implements ImportAware, EnvironmentAware {
 	 * @return the info
 	 */
 	@Bean
-	Info getInfo() {
+	public Info getInfo() {
 		Info info = new Info();
 		info.setTitle(attributes.getString("title"));
 		info.setDescription(attributes.getString("description"));
@@ -82,7 +82,7 @@ public class SwaggerConfig implements ImportAware, EnvironmentAware {
 	 * @return the contact
 	 */
 	@Bean
-	Contact getContact() {
+	public Contact getContact() {
 		return new Contact()
 				.name(attributes.getString("contactName"))
 				.url(attributes.getString("contactUrl"))

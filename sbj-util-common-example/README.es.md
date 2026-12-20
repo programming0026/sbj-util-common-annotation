@@ -87,7 +87,7 @@ curl -s localhost:8080/api/customers/99
 | `DELETE` | `/api/customers/{id}` | Elimina un cliente (204) |
 | `POST` | `/api/customers/import` | Crea muchos clientes desde líneas `name,email,taxId`; las líneas malas regresan con su motivo (200) |
 | `POST` / `GET` | `/api/notifications` | El "otro servicio" al que se avisa de cada cliente nuevo, y los avisos que recibió. Un aviso necesita un `customerId` positivo y un `email` bien formado (400 si no), y a un cliente se le avisa una sola vez (409 en un segundo aviso) |
-| `GET` | `/actuator/metrics/sbj.benchmark` | El tiempo de cada método `@Benchmark`, como métrica de Micrometer |
+| `GET` | `/actuator/metrics/sbj.benchmark` | El tiempo de cada método `@Benchmark`, como métrica de Micrometer (y `sbj.benchmark.allocated` para sus bytes) |
 
 ### Sigue un trace id
 

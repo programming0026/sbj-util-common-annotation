@@ -17,7 +17,7 @@ public class TraceFilter extends OncePerRequestFilter {
 	private static final Pattern VALID_TRACE = Pattern.compile("[A-Za-z0-9._:\\-]{1,128}");
 
 	/** Request attribute that keeps the trace id, so the later dispatches of the request reuse it. */
-	static final String TRACE_ATTRIBUTE = TraceFilter.class.getName() + ".TRACE_ID";
+	public static final String TRACE_ATTRIBUTE = TraceFilter.class.getName() + ".TRACE_ID";
 
 	/** Name of the header that carries the trace identifier. */
 	private final String traceName;

@@ -8,10 +8,9 @@ package io.github.programming0026.juniverse.common.benchmark;
  * @param executionTimeMs the execution time ms
  * @param startTime the start time
  * @param endTime the end time
- * @param memoryUsedBytes the memory used bytes
- * @param heapMemoryUsedBytes the heap memory used bytes
- * @param nonHeapMemoryUsedBytes the non heap memory used bytes
- * @param includeMemory the include memory
+ * @param allocatedBytes the bytes that the thread allocated during the execution, or -1 when they were not
+ *        measured, because {@code includeMemory} is false or the JVM cannot tell
+ * @param includeMemory whether the memory was asked for
  */
 public record BenchmarkProperties(
 		String methodName,
@@ -19,9 +18,7 @@ public record BenchmarkProperties(
 		long executionTimeMs,
 		long startTime,
 		long endTime,
-		long memoryUsedBytes,
-		long heapMemoryUsedBytes,
-		long nonHeapMemoryUsedBytes,
+		long allocatedBytes,
 		boolean includeMemory) {
 
 	/**
@@ -53,14 +50,8 @@ public record BenchmarkProperties(
 		/** The end time. */
 		private long endTime;
 
-		/** The memory used bytes. */
-		private long memoryUsedBytes;
-
-		/** The heap memory used bytes. */
-		private long heapMemoryUsedBytes;
-
-		/** The non heap memory used bytes. */
-		private long nonHeapMemoryUsedBytes;
+		/** The bytes allocated by the thread, -1 when they were not measured. */
+		private long allocatedBytes = -1;
 
 		/** The include memory. */
 		private boolean includeMemory;
@@ -124,35 +115,13 @@ public record BenchmarkProperties(
 		}
 
 		/**
-		 * Sets the memory used bytes.
+		 * Sets the bytes allocated by the thread.
 		 *
-		 * @param memoryUsedBytes the memory used bytes
+		 * @param allocatedBytes the bytes, or -1 when they were not measured
 		 * @return this builder
 		 */
-		public Builder memoryUsedBytes(long memoryUsedBytes) {
-			this.memoryUsedBytes = memoryUsedBytes;
-			return this;
-		}
-
-		/**
-		 * Sets the heap memory used bytes.
-		 *
-		 * @param heapMemoryUsedBytes the heap memory used bytes
-		 * @return this builder
-		 */
-		public Builder heapMemoryUsedBytes(long heapMemoryUsedBytes) {
-			this.heapMemoryUsedBytes = heapMemoryUsedBytes;
-			return this;
-		}
-
-		/**
-		 * Sets the non heap memory used bytes.
-		 *
-		 * @param nonHeapMemoryUsedBytes the non heap memory used bytes
-		 * @return this builder
-		 */
-		public Builder nonHeapMemoryUsedBytes(long nonHeapMemoryUsedBytes) {
-			this.nonHeapMemoryUsedBytes = nonHeapMemoryUsedBytes;
+		public Builder allocatedBytes(long allocatedBytes) {
+			this.allocatedBytes = allocatedBytes;
 			return this;
 		}
 
@@ -179,9 +148,7 @@ public record BenchmarkProperties(
 				executionTimeMs,
 				startTime,
 				endTime,
-				memoryUsedBytes,
-				heapMemoryUsedBytes,
-				nonHeapMemoryUsedBytes,
+				allocatedBytes,
 				includeMemory);
 		}
 	}

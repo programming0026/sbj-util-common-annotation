@@ -25,7 +25,7 @@ public class CustomerConfig {
      * @return the clock
      */
     @Bean
-    Clock clock(@Value("${app.time-zone}") String timeZone) {
+    public Clock clock(@Value("${app.time-zone}") String timeZone) {
         return Clock.system(ZoneId.of(timeZone));
     }
 
@@ -38,7 +38,7 @@ public class CustomerConfig {
      * @return the use cases
      */
     @Bean
-    CustomerUseCases customerUseCases(CustomerRepository repository, Clock clock, CustomerNotifier notifier) {
+    public CustomerUseCases customerUseCases(CustomerRepository repository, Clock clock, CustomerNotifier notifier) {
         return new CustomerService(repository, clock, notifier);
     }
 }

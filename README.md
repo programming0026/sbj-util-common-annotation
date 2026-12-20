@@ -18,7 +18,7 @@ configuration code. This repository holds the library and an example that uses i
 | `@EnableTrace` | A trace id per request, in the logs and in the response |
 | `@EnableRequestResponse` | Request and response logging that masks sensitive fields, headers and URL parameters |
 | `@EnableException` | One JSON error format for the whole application |
-| `@EnableBenchmark` + `@Benchmark` | Execution time and memory of classes and methods |
+| `@EnableBenchmark` + `@Benchmark` | Execution time and allocated memory of classes and methods |
 | `@EnableJackson` | A preconfigured Jackson 3 `ObjectMapper` |
 | `@EnableSwagger` | OpenAPI information, plus request and response examples read from JSON files |
 

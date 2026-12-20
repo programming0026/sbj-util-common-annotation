@@ -24,7 +24,7 @@ public class CustomerPersistenceAdapter implements CustomerRepository {
      *
      * @param jpa the Spring Data repository
      */
-    CustomerPersistenceAdapter(CustomerJpaRepository jpa) {
+    public CustomerPersistenceAdapter(CustomerJpaRepository jpa) {
         this.jpa = jpa;
     }
 

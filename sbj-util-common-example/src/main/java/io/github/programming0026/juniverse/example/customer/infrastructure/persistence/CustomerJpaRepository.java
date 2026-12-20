@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /**
  * Spring Data repository. Only the persistence adapter uses it.
  */
-interface CustomerJpaRepository extends JpaRepository<CustomerEntity, Long> {
+public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, Long> {
 
     /**
      * Tells if a customer has the email, ignoring case.

@@ -8,19 +8,12 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.core.env.Environment;
 
-import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryMXBean;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Aspect
 public class BenchmarkAspect {
-	/**
-	 * The memory bean.
-	 */
-	private static final MemoryMXBean MEMORY_BEAN =
-			ManagementFactory.getMemoryMXBean();
 	/**
 	 * The benchmarkService.
 	 */
@@ -101,7 +94,7 @@ public class BenchmarkAspect {
 	 * Execute with benchmark.
 	 *
 	 * @param joinPoint the join point
-	 * @param includeMemory whether to include memory metrics
+	 * @param includeMemory whether to measure the memory allocated by the thread
 	 * @return the object
 	 * @throws Throwable the throwable
 	 */
@@ -109,9 +102,7 @@ public class BenchmarkAspect {
 		String methodName = joinPoint.getSignature().getName();
 		String className = joinPoint.getSignature().getDeclaringType().getSimpleName();
 
-		long heapBefore = MEMORY_BEAN.getHeapMemoryUsage().getUsed();
-		long nonHeapBefore = MEMORY_BEAN.getNonHeapMemoryUsage().getUsed();
-		long memoryBefore = heapBefore + nonHeapBefore;
+		long allocatedBefore = includeMemory ? AllocatedMemory.ofCurrentThread() : AllocatedMemory.UNAVAILABLE;
 		long startTime = System.nanoTime();
 
 		try {
@@ -120,20 +111,14 @@ public class BenchmarkAspect {
 
 			long endTime = System.nanoTime();
 			long executionTime = (endTime - startTime) / 1_000_000;
-			long heapAfter = MEMORY_BEAN.getHeapMemoryUsage().getUsed();
-			long nonHeapAfter = MEMORY_BEAN.getNonHeapMemoryUsage().getUsed();
-			long memoryAfter = heapAfter + nonHeapAfter;
-			long memoryUsed = memoryAfter - memoryBefore;
-			long heapMemoryUsed = heapAfter - heapBefore;
-			long nonHeapMemoryUsed = nonHeapAfter - nonHeapBefore;
+			long allocated = allocatedBefore < 0 ? AllocatedMemory.UNAVAILABLE
+					: AllocatedMemory.ofCurrentThread() - allocatedBefore;
 
 			BenchmarkProperties metrics = BenchmarkProperties.builder()
 					.startTime(startTime)
 					.endTime(endTime)
 					.methodName(methodName)
-					.memoryUsedBytes(memoryUsed)
-					.heapMemoryUsedBytes(heapMemoryUsed)
-					.nonHeapMemoryUsedBytes(nonHeapMemoryUsed)
+					.allocatedBytes(allocated)
 					.executionTimeMs(executionTime)
 					.className(className)
 					.includeMemory(includeMemory)

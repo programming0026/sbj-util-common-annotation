@@ -40,7 +40,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 * @return The object TraceFilter
 	 */
 	@Bean
-	TraceFilter traceFilter() {
+	public TraceFilter traceFilter() {
 		LOG.info("Enable trace");
 		return new TraceFilter(attributes.getString("traceName"));
 	}
@@ -53,7 +53,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 * @return the decorator
 	 */
 	@Bean
-	TaskDecorator mdcTaskDecorator() {
+	public TaskDecorator mdcTaskDecorator() {
 		return new MdcTaskDecorator();
 	}
 
@@ -63,7 +63,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 * @return the interceptor
 	 */
 	@Bean
-	TraceClientInterceptor traceClientInterceptor() {
+	public TraceClientInterceptor traceClientInterceptor() {
 		return new TraceClientInterceptor(attributes.getString("traceName"));
 	}
 
@@ -73,7 +73,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "org.springframework.boot.restclient.RestClientCustomizer")
-	static class RestClients {
+	public static class RestClients {
 
 		/**
 		 * The customizer of the {@code RestClient} builders.
@@ -82,7 +82,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 		 * @return the customizer
 		 */
 		@Bean
-		RestClientCustomizer traceRestClientCustomizer(
+		public RestClientCustomizer traceRestClientCustomizer(
 				TraceClientInterceptor interceptor) {
 			return builder -> builder.requestInterceptor(interceptor);
 		}
@@ -94,7 +94,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "org.springframework.boot.webclient.WebClientCustomizer")
-	static class WebClients {
+	public static class WebClients {
 
 		/**
 		 * The customizer of the {@code WebClient} builders.
@@ -103,7 +103,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 		 * @return the customizer
 		 */
 		@Bean
-		WebClientCustomizer traceWebClientCustomizer(
+		public WebClientCustomizer traceWebClientCustomizer(
 				TraceClientInterceptor interceptor) {
 			TraceExchangeFilter filter = new TraceExchangeFilter(interceptor.traceName());
 			return builder -> builder.filter(filter);
@@ -116,7 +116,7 @@ public class TraceConfig implements ImportAware, EnvironmentAware {
 	 * @return The FilterRegistrationBean
 	 */
 	@Bean
-	FilterRegistrationBean<TraceFilter> traceFilterBean() {
+	public FilterRegistrationBean<TraceFilter> traceFilterBean() {
 		FilterRegistrationBean<TraceFilter> bean = new FilterRegistrationBean<>();
 		bean.setFilter(traceFilter());
 		bean.setOrder(Ordered.HIGHEST_PRECEDENCE);

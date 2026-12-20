@@ -12,7 +12,7 @@ proyecto se comporten igual sin copiar código de configuración.
 | [`@EnableTrace`](#enabletrace) | Un id de traza por petición, disponible en los logs y en la respuesta |
 | [`@EnableRequestResponse`](#enablerequestresponse) | Log de peticiones y respuestas, con enmascarado de datos sensibles |
 | [`@EnableException`](#enableexception) | Un único formato JSON de error para toda la aplicación |
-| [`@EnableBenchmark`](#enablebenchmark) + `@Benchmark` | Tiempo de ejecución y memoria de clases y métodos |
+| [`@EnableBenchmark`](#enablebenchmark) + `@Benchmark` | Tiempo de ejecución y memoria asignada de clases y métodos |
 | [`@EnableJackson`](#enablejackson) | Un `ObjectMapper` de Jackson 3 ya configurado |
 | [`@EnableSwagger`](#enableswagger) | Información de OpenAPI y ejemplos de request/response leídos desde archivos JSON |
 
@@ -209,7 +209,7 @@ throw new ServiceException(HttpStatus.CONFLICT, "already exists");
 
 ## `@EnableBenchmark`
 
-Activa el aspecto que mide tiempo de ejecución y memoria. Después marca lo que quieras medir con
+Activa el aspecto que mide tiempo de ejecución y memoria asignada. Después marca lo que quieras medir con
 `@Benchmark`:
 
 ```java
@@ -222,26 +222,34 @@ public void recalculate() { ... }          // solo este método
 ```
 
 ```
-BENCHMARK - OrderService.create | Time: 00:00:00:042 | Heap: 1.25 MB | Non-Heap: 0.00 MB | Total: 1.25 MB
+BENCHMARK - OrderService.create | Time: 00:00:00:042 | Allocated: 1.25 MB | JVM Heap: 210.50 MB of 4.00 GB
 ```
 
 | Atributo de `@Benchmark` | Por defecto | Descripción |
 |---|---|---|
-| `includeMemory` | `true` | También registra la memoria usada |
+| `includeMemory` | `true` | También mide la memoria que asignó el método |
 | `excludeMethods` | `{}` | Métodos que no se miden (solo cuando `@Benchmark` está en una clase) |
 
-La medición se registra aunque el método lance una excepción. Los números de memoria son aproximados: son la
-diferencia del heap de la JVM antes y después de la llamada, por lo que les afectan otros hilos y el
-recolector de basura.
+La medición se registra aunque el método lance una excepción.
+
+`Allocated` es el número de bytes que asignó el hilo que ejecuta el método durante la llamada (un método pequeño
+muestra `B` o `KB`, uno grande `MB`). El recolector de basura y los otros hilos no lo alteran, y nunca baja. No
+cuenta lo que el método asigne en otros hilos, y necesita la extensión HotSpot de la JVM; donde la JVM no puede
+saberlo, la línea muestra `Allocated: n/a` y nada más falla.
+
+`JVM Heap` es distinto: es el heap que usa toda la JVM en ese momento, y lo máximo a lo que puede crecer
+(`-Xmx`). Lo comparten todos los hilos y lo cambia el recolector de basura, así que no dice lo que hizo el
+método, sino qué tan cargada estaba la JVM al terminar. Solo está en el log; Micrometer ya lo publica en las
+métricas `jvm.memory.*`.
 
 ### Métricas
 
 Cuando la aplicación tiene Micrometer (por ejemplo con `spring-boot-starter-micrometer-metrics`), el tiempo de
 cada método medido también se publica en su `MeterRegistry` como el timer `sbj.benchmark`, con las etiquetas
 `class` y `method`. Aparece en `/actuator/metrics/sbj.benchmark` y en cualquier sistema de monitoreo al que
-Micrometer exporte. Se registra también cuando el método lanza una excepción. La memoria no se publica, por la
-razón de arriba; Micrometer ya tiene las métricas `jvm.memory.*`. Sin Micrometer nada cambia y la librería no
-agrega dependencias.
+Micrometer exporte. Los bytes asignados se publican como el summary `sbj.benchmark.allocated`, en bytes y con las mismas etiquetas,
+cuando se midieron. Se registran también cuando el método lanza una excepción. Sin Micrometer nada cambia y la
+librería no agrega dependencias.
 
 Para enviar los tiempos a otro lugar, declara un bean que implemente `BenchmarkListener`; cada uno recibe las
 métricas de cada ejecución. Un listener que lanza una excepción se registra y no afecta al método medido.

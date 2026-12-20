@@ -46,7 +46,7 @@ public class BenchmarkConfig {
 	 */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "io.micrometer.core.instrument.MeterRegistry")
-	static class Metrics {
+	public static class Metrics {
 
 		/**
 		 * The listener that records each time in the registry of the application.
@@ -55,7 +55,7 @@ public class BenchmarkConfig {
 		 * @return the listener
 		 */
 		@Bean
-		BenchmarkListener micrometerBenchmarkListener(
+		public BenchmarkListener micrometerBenchmarkListener(
 				ObjectProvider<io.micrometer.core.instrument.MeterRegistry> registry) {
 			return new MicrometerBenchmarkListener(registry);
 		}

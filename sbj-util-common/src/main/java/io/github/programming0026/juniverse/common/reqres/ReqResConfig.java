@@ -35,7 +35,7 @@ public class ReqResConfig implements ImportAware, EnvironmentAware {
 	 * @return The JsonDataMasker
 	 */
 	@Bean
-	JsonDataMasker jsonDataMasker() {
+	public JsonDataMasker jsonDataMasker() {
 		return new JsonDataMasker();
 	}
 
@@ -45,7 +45,7 @@ public class ReqResConfig implements ImportAware, EnvironmentAware {
 	 * @return The ReqResService
 	 */
 	@Bean
-	ReqResService reqResService() {
+	public ReqResService reqResService() {
 		return new ReqResService(jsonDataMasker());
 	}
 
@@ -55,7 +55,7 @@ public class ReqResConfig implements ImportAware, EnvironmentAware {
 	 * @return The ReqResFilter
 	 */
 	@Bean
-	ReqResFilter reqResFilter() {
+	public ReqResFilter reqResFilter() {
 		LOG.info("Enable request response");
 		return new ReqResFilter(attributes, reqResService());
 	}
@@ -66,7 +66,7 @@ public class ReqResConfig implements ImportAware, EnvironmentAware {
 	 * @return The FilterRegistrationBean
 	 */
 	@Bean
-	FilterRegistrationBean<ReqResFilter> reqResFilterBean() {
+	public FilterRegistrationBean<ReqResFilter> reqResFilterBean() {
 		FilterRegistrationBean<ReqResFilter> bean = new FilterRegistrationBean<>();
 		bean.setFilter(reqResFilter());
 		return bean;

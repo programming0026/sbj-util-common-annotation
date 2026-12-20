@@ -2,6 +2,7 @@ package io.github.programming0026.juniverse.common.benchmark;
 
 import io.github.programming0026.juniverse.common.autoconfigure.Benchmark;
 import io.github.programming0026.juniverse.common.autoconfigure.EnableBenchmark;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -68,6 +69,16 @@ class MicrometerBenchmarkListenerTest {
 		}
 
 		/**
+		 * Method that is measured with the memory turned off.
+		 *
+		 * @return a text
+		 */
+		@Benchmark(includeMemory = false)
+		public String withoutMemory() {
+			return "quiet";
+		}
+
+		/**
 		 * Method that is measured and throws.
 		 */
 		@Benchmark
@@ -96,6 +107,63 @@ class MicrometerBenchmarkListenerTest {
 				.tag("class", "Measured").tag("method", "work").timer();
 		assertThat(timer.count()).isGreaterThanOrEqualTo(2);
 		assertThat(timer.totalTime(TimeUnit.NANOSECONDS)).isPositive();
+	}
+
+	/**
+	 * Publishes the bytes that the thread allocated, as a summary with the same tags as the timer.
+	 */
+	@Test
+	void theAllocatedBytesArePublishedAsASummary() {
+		measured.work();
+
+		DistributionSummary summary = registry.find(MicrometerBenchmarkListener.ALLOCATED_METRIC_NAME)
+				.tag("class", "Measured").tag("method", "work").summary();
+		if (AllocatedMemory.ofCurrentThread() == AllocatedMemory.UNAVAILABLE) {
+			assertThat(summary).isNull();
+			return;
+		}
+		assertThat(summary).isNotNull();
+		assertThat(summary.count()).isPositive();
+		assertThat(summary.totalAmount()).isNotNegative();
+		assertThat(summary.getId().getBaseUnit()).isEqualTo("bytes");
+	}
+
+	/**
+	 * Publishes the time but not the bytes when the method turns the memory off.
+	 */
+	@Test
+	void noBytesArePublishedWhenTheMemoryIsOff() {
+		measured.withoutMemory();
+
+		assertThat(registry.get(MicrometerBenchmarkListener.METRIC_NAME)
+				.tag("method", "withoutMemory").timer().count()).isPositive();
+		assertThat(registry.find(MicrometerBenchmarkListener.ALLOCATED_METRIC_NAME)
+				.tag("method", "withoutMemory").summary()).isNull();
+	}
+
+	/**
+	 * Does not publish bytes that were not measured, even if the memory was asked for.
+	 */
+	@Test
+	void bytesThatWereNotMeasuredAreNotPublished() {
+		registry.getMeters();
+		new MicrometerBenchmarkListener(providerOf(registry)).onMeasured(BenchmarkProperties.builder()
+				.className("Unmeasured").methodName("m").startTime(1).endTime(2).includeMemory(true).build());
+
+		assertThat(registry.find(MicrometerBenchmarkListener.METRIC_NAME).tag("class", "Unmeasured").timer())
+				.isNotNull();
+		assertThat(registry.find(MicrometerBenchmarkListener.ALLOCATED_METRIC_NAME)
+				.tag("class", "Unmeasured").summary()).isNull();
+	}
+
+	/**
+	 * Builds a provider that always gives the registry.
+	 */
+	@SuppressWarnings("unchecked")
+	private static ObjectProvider<MeterRegistry> providerOf(MeterRegistry meters) {
+		ObjectProvider<MeterRegistry> provider = mock(ObjectProvider.class);
+		when(provider.getIfAvailable()).thenReturn(meters);
+		return provider;
 	}
 
 	/**

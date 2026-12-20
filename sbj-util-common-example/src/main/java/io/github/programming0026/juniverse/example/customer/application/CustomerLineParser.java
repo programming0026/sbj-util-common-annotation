@@ -8,7 +8,7 @@ import io.github.programming0026.juniverse.example.customer.application.port.in.
  * exceptions, so a bad line is an ordinary value: {@link Result} carries the first rule that the line breaks,
  * and the next rules do not run.
  */
-final class CustomerLineParser {
+public final class CustomerLineParser {
 
     /**
      * Not meant to be created.
@@ -22,7 +22,7 @@ final class CustomerLineParser {
      * @param line the line, which may be null or empty
      * @return the command, or the first rule that the line breaks
      */
-    static Result<CustomerCommand, String> parse(String line) {
+    public static Result<CustomerCommand, String> parse(String line) {
         return Result.<String, String>success(line == null ? "" : line.trim())
                 .filter(text -> !text.isEmpty(), text -> "The line is empty")
                 .map(text -> text.split(",", -1))

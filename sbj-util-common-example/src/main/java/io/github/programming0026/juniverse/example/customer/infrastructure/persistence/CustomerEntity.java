@@ -48,7 +48,7 @@ public class CustomerEntity {
      * @param taxId the tax id
      * @param createdAt the creation date
      */
-    CustomerEntity(Long id, String name, String email, String taxId, LocalDateTime createdAt) {
+    public CustomerEntity(Long id, String name, String email, String taxId, LocalDateTime createdAt) {
         this.id = id;
         this.name = name;
         this.email = email;
@@ -59,35 +59,35 @@ public class CustomerEntity {
     /**
      * @return the id, null until the customer is stored
      */
-    Long getId() {
+    public Long getId() {
         return id;
     }
 
     /**
      * @return the name
      */
-    String getName() {
+    public String getName() {
         return name;
     }
 
     /**
      * @return the email
      */
-    String getEmail() {
+    public String getEmail() {
         return email;
     }
 
     /**
      * @return the tax id
      */
-    String getTaxId() {
+    public String getTaxId() {
         return taxId;
     }
 
     /**
      * @return the creation date
      */
-    LocalDateTime getCreatedAt() {
+    public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 }

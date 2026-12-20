@@ -18,7 +18,7 @@ forma sin copiar código de configuración. Este repositorio contiene la librer�
 | `@EnableTrace` | Un trace id por request, en los logs y en la respuesta |
 | `@EnableRequestResponse` | Log de request y response que enmascara campos, headers y parámetros de la URL sensibles |
 | `@EnableException` | Un único formato JSON de error para toda la aplicación |
-| `@EnableBenchmark` + `@Benchmark` | Tiempo de ejecución y memoria de clases y métodos |
+| `@EnableBenchmark` + `@Benchmark` | Tiempo de ejecución y memoria asignada de clases y métodos |
 | `@EnableJackson` | Un `ObjectMapper` de Jackson 3 preconfigurado |
 | `@EnableSwagger` | Información de OpenAPI y ejemplos de request y response leídos de archivos JSON |
 

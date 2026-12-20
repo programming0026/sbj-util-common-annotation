@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Locale;
 
 public class BenchmarkService {
 	/** The logger. */
@@ -53,21 +54,54 @@ public class BenchmarkService {
 	 */
 	private void log(BenchmarkProperties metric) {
 		if (metric.includeMemory()) {
-			double heapMemory = metric.heapMemoryUsedBytes() / (1024.0 * 1024.0);
-			double nonHeapMemory = metric.nonHeapMemoryUsedBytes() / (1024.0 * 1024.0);
-			double totalMemory = metric.memoryUsedBytes() / (1024.0 * 1024.0);
-			LOG.info("BENCHMARK - {}.{} | Time: {} | Heap: {} MB | Non-Heap: {} MB | Total: {} MB",
+			LOG.info("BENCHMARK - {}.{} | Time: {} | Allocated: {} | JVM Heap: {}",
 					metric.className(),
 					metric.methodName(),
 					DateUtil.getFormatFromMillis(metric.executionTimeMs()),
-					String.format("%.2f", heapMemory),
-					String.format("%.2f", nonHeapMemory),
-					String.format("%.2f", totalMemory));
+					formatBytes(metric.allocatedBytes()),
+					jvmHeap());
 		} else {
 			LOG.info("BENCHMARK - {}.{} | Time: {}",
 					metric.className(),
 					metric.methodName(),
 					DateUtil.getFormatFromMillis(metric.executionTimeMs()));
 		}
+	}
+
+	/**
+	 * Describes the heap of the whole JVM at this moment: what it uses and the most that it can grow to. Unlike
+	 * the allocated bytes, it is shared by every thread and changes with the garbage collector, so it tells how
+	 * loaded the JVM is, not what the method did. When the JVM has no limit, the memory that it holds now is used
+	 * as the second number.
+	 *
+	 * @return the text, such as {@code 210.50 MB of 4.00 GB}
+	 */
+	static String jvmHeap() {
+		Runtime runtime = Runtime.getRuntime();
+		long used = runtime.totalMemory() - runtime.freeMemory();
+		long limit = runtime.maxMemory() == Long.MAX_VALUE ? runtime.totalMemory() : runtime.maxMemory();
+		return formatBytes(used) + " of " + formatBytes(limit);
+	}
+
+	/**
+	 * Writes a number of bytes in the unit that is easiest to read, so a small method does not show as 0.00 MB.
+	 *
+	 * @param bytes the bytes, or a negative number when they could not be measured
+	 * @return the text, such as {@code 512 B}, {@code 1.5 KB}, {@code 2.25 MB} or {@code 4.00 GB}, or {@code n/a}
+	 */
+	public static String formatBytes(long bytes) {
+		if (bytes < 0) {
+			return "n/a";
+		}
+		if (bytes < 1024) {
+			return bytes + " B";
+		}
+		if (bytes < 1024 * 1024) {
+			return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
+		}
+		if (bytes < 1024L * 1024 * 1024) {
+			return String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0));
+		}
+		return String.format(Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
 	}
 }

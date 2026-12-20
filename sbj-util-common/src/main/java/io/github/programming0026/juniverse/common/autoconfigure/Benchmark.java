@@ -11,9 +11,11 @@ import java.lang.annotation.Target;
 @Documented
 public @interface Benchmark {
 	/**
-	 * Include memory usage in the benchmark metrics.
+	 * Include in the benchmark the memory that the method allocated. It is the number of bytes that the thread
+	 * that runs the method allocated during the call: the garbage collector and the other threads do not change
+	 * it, but what the method allocates in other threads is not counted.
 	 *
-	 * @return true to include memory metrics, false otherwise
+	 * @return true to measure the allocated memory, false otherwise
 	 */
 	boolean includeMemory() default true;
 
