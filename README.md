@@ -8,7 +8,7 @@ configuration code. This repository holds the library and an example that uses i
 
 | Folder | What it is |
 |---|---|
-| [`sbj-util-common`](sbj-util-common) | The library (`io.github.programming0026:sbj-util-common`) |
+| [`sbj-util-common`](sbj-util-common) | The library (`io.github.programming0026:sbj-util-common-annotation`) |
 | [`sbj-util-common-example`](sbj-util-common-example) | A customers CRUD with H2, built with a clean (hexagonal) architecture, that shows every annotation working |
 
 ## The library
@@ -27,8 +27,8 @@ Requirements: Java 21, Spring Boot 4.x and a Spring MVC (servlet) application.
 ```xml
 <dependency>
     <groupId>io.github.programming0026</groupId>
-    <artifactId>sbj-util-common</artifactId>
-    <version>2.0.0</version>
+    <artifactId>sbj-util-common-annotation</artifactId>
+    <version>2.0.1</version>
 </dependency>
 ```
 

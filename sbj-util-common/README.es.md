@@ -27,8 +27,8 @@ proyecto se comporten igual sin copiar código de configuración.
 ```xml
 <dependency>
     <groupId>io.github.programming0026</groupId>
-    <artifactId>sbj-util-common</artifactId>
-    <version>2.0.0</version>
+    <artifactId>sbj-util-common-annotation</artifactId>
+    <version>2.0.1</version>
 </dependency>
 ```
 
