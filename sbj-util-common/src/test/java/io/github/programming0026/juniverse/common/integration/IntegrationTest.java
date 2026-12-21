@@ -65,6 +65,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Starts a real Spring context with every {@code @Enable...} annotation of the library and
  * checks the behaviour through HTTP requests.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(classes = IntegrationTest.TestApp.class, properties = "app.name=Integration API")
 @AutoConfigureMockMvc

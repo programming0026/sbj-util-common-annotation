@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the masking of fields in JSON bodies.
+ *
+ * @author Java Universe
  */
 class JsonDataMaskerTest {
 

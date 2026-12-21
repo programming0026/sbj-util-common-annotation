@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests the use cases with plain objects: no Spring, no database. The repository is a fake in memory.
+ *
+ * @author Java Universe
  */
 class CustomerServiceTest {
 

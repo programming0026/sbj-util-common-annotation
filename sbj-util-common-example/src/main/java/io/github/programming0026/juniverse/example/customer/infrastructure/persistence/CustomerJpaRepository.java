@@ -4,6 +4,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  * Spring Data repository. Only the persistence adapter uses it.
+ *
+ * @author Java Universe
  */
 public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, Long> {
 

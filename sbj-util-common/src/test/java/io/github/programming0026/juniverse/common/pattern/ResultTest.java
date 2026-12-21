@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests of {@link Result}, the outcome of an operation with a typed error.
+ *
+ * @author Java Universe
  */
 class ResultTest {
 

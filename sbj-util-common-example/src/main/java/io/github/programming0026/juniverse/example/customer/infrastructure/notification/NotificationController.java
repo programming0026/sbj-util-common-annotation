@@ -26,6 +26,8 @@ import java.util.Map;
  *
  * <p>A notice is checked before it is kept: the email must be well formed, and a customer is told about once, so a
  * second notice for the same customer is a conflict.
+ *
+ * @author Java Universe
  */
 @RestController
 @RequestMapping("/api/notifications")

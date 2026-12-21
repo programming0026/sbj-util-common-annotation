@@ -13,6 +13,8 @@ import java.time.Duration;
  * allocated bytes are only published when they were measured. It is created by {@code @EnableBenchmark} only when
  * Micrometer is in the classpath. The registry is looked up when a metric arrives, so it does not matter in which
  * order the beans start; if there is none, nothing is published.
+ *
+ * @author Java Universe
  */
 public class MicrometerBenchmarkListener implements BenchmarkListener {
 

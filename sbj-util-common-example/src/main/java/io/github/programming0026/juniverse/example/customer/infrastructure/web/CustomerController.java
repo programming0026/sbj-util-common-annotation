@@ -27,6 +27,8 @@ import java.util.List;
  *
  * <p>The tag is the name of the examples file: the examples of every operation are read from
  * {@code swagger-examples/customers.json}, and each {@code id} there is the name of a method of this class.
+ *
+ * @author Java Universe
  */
 @RestController
 @RequestMapping("/api/customers")

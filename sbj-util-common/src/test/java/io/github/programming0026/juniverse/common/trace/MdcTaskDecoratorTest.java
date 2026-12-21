@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the decorator that carries the MDC to the threads of an executor.
+ *
+ * @author Java Universe
  */
 class MdcTaskDecoratorTest {
 

@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Positive;
  *
  * @param customerId the id of the new customer, a positive number
  * @param email the email of the new customer, which must be a well-formed email address
+ * @author Java Universe
  */
 public record NotificationRequest(
         @NotNull @Positive Long customerId,

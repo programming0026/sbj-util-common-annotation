@@ -7,6 +7,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * Switches on {@code @Async} and {@code @Scheduled}. The library needs nothing else for them: Spring Boot gives
  * both their executors, and {@code @EnableTrace} adds to them the decorator that carries the trace id.
+ *
+ * @author Java Universe
  */
 @Configuration
 @EnableAsync

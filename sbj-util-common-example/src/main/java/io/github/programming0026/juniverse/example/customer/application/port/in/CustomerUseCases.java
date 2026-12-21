@@ -8,6 +8,8 @@ import java.util.List;
  * Input port: what the application can do with customers. The web layer calls it, and does not know who
  * implements it. A missing customer is a {@code CustomerNotFoundException} and a repeated email an
  * {@code EmailAlreadyUsedException}.
+ *
+ * @author Java Universe
  */
 public interface CustomerUseCases {
 

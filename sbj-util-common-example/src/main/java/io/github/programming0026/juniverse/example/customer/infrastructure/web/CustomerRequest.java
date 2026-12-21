@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
  * @param name the name
  * @param email the email, unique
  * @param taxId the tax id, between 8 and 13 uppercase letters or digits
+ * @author Java Universe
  */
 public record CustomerRequest(
         @NotBlank @Size(max = 100) String name,

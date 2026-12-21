@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  *
  * <p>It has the highest precedence: the handler of the library also catches any {@code Exception}, and it
  * must not get these ones first.
+ *
+ * @author Java Universe
  */
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)

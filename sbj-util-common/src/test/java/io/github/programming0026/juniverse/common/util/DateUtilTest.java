@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the date utilities.
+ *
+ * @author Java Universe
  */
 class DateUtilTest {
 

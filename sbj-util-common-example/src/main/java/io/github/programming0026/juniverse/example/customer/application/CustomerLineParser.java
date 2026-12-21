@@ -7,6 +7,8 @@ import io.github.programming0026.juniverse.example.customer.application.port.in.
  * Reads a line of the import, {@code name,email,taxId}, and checks it. The errors are texts and not
  * exceptions, so a bad line is an ordinary value: {@link Result} carries the first rule that the line breaks,
  * and the next rules do not run.
+ *
+ * @author Java Universe
  */
 public final class CustomerLineParser {
 

@@ -9,6 +9,8 @@ import java.util.Optional;
  * Output port: what the application needs to store customers. The infrastructure implements it, so the
  * application does not depend on JPA or on any database. {@link #save(Customer)} throws an
  * {@code EmailAlreadyUsedException} if another customer has the email.
+ *
+ * @author Java Universe
  */
 public interface CustomerRepository {
 

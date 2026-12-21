@@ -12,6 +12,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 /**
  * Keeps the dependency rule: the dependencies always point inwards, from the infrastructure to the application
  * and from the application to the domain. If someone breaks it, this test fails.
+ *
+ * @author Java Universe
  */
 @AnalyzeClasses(packages = "io.github.programming0026.juniverse.example.customer",
         importOptions = ImportOption.DoNotIncludeTests.class)

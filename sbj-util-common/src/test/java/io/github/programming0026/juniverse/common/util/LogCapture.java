@@ -10,6 +10,8 @@ import java.util.List;
 
 /**
  * Test helper that returns the INFO messages that a class logs while an action runs.
+ *
+ * @author Java Universe
  */
 public final class LogCapture {
 

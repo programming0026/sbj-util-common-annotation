@@ -33,6 +33,7 @@ import java.util.stream.Stream;
  *
  * @param <T> type of the value on success
  * @param <E> type of the error on failure
+ * @author Java Universe
  */
 public sealed interface Result<T, E> permits Result.Success, Result.Failure {
 

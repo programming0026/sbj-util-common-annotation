@@ -15,6 +15,8 @@ import reactor.core.publisher.Mono;
  * is not touched when the call already has it.
  * {@code @EnableTrace} adds it to the builders that Spring Boot creates; it can also be added by hand with
  * {@code builder.filter(new TraceExchangeFilter("X-Trace-Id"))}.
+ *
+ * @author Java Universe
  */
 public class TraceExchangeFilter implements ExchangeFilterFunction {
 

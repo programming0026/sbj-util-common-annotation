@@ -21,6 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Writes the request and response log lines, masking the configured fields, headers and url parameters.
+ *
+ * @author Java Universe
+ */
 public class ReqResService {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(ReqResService.class);

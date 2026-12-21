@@ -9,6 +9,7 @@ import java.util.List;
  *
  * @param created the customers that were stored
  * @param rejected the lines that were not stored, each with its reason
+ * @author Java Universe
  */
 public record CustomerImportResponse(List<CustomerResponse> created, List<RejectedLine> rejected) {
 }

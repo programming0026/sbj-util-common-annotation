@@ -22,6 +22,8 @@ import static org.mockito.Mockito.verify;
 
 /**
  * Tests of the filter that captures the requests and responses.
+ *
+ * @author Java Universe
  */
 class ReqResFilterTest {
 

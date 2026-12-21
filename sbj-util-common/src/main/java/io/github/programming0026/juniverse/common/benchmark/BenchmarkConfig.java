@@ -10,6 +10,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.Environment;
 
+/**
+ * Configuration of {@code @EnableBenchmark}: the aspect, the service and, with Micrometer, the metrics.
+ *
+ * @author Java Universe
+ */
 @Configuration
 @EnableAspectJAutoProxy
 @ComponentScan(basePackages = { "io.github.programming0026.juniverse.common.benchmark" })

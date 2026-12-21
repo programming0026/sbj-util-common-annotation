@@ -13,6 +13,8 @@ import java.util.Optional;
 /**
  * Implements the output port with Spring Data JPA. It converts between the domain customer and the JPA entity,
  * and turns the unique constraint of the email into a domain exception.
+ *
+ * @author Java Universe
  */
 @Component
 public class CustomerPersistenceAdapter implements CustomerRepository {

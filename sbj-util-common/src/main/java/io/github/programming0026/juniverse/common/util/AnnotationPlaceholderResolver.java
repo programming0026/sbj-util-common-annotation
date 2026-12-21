@@ -12,6 +12,8 @@ import java.util.function.UnaryOperator;
  * Annotations are immutable, so a synthesized copy is created in which each {@code String}
  * or {@code String[]} attribute (also inside nested annotations) goes through the resolver.
  * The other attributes are kept as they are.
+ *
+ * @author Java Universe
  */
 public final class AnnotationPlaceholderResolver {
 	/**

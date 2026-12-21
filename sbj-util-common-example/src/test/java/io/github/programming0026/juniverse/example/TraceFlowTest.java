@@ -28,6 +28,8 @@ import static org.awaitility.Awaitility.await;
  * Follows a trace id through the places where it used to get lost: another thread ({@code @Async}), a call to
  * another service ({@code RestClient}) and a task that no request started ({@code @Scheduled}). It uses a real
  * server, since the application calls itself over HTTP.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "example.notifications.url=http://localhost:${local.server.port}/api/notifications",

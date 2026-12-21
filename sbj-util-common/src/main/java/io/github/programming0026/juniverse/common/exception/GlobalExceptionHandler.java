@@ -26,6 +26,8 @@ import java.util.Optional;
 
 /**
  * The Class GlobalExceptionHandler.
+ *
+ * @author Java Universe
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

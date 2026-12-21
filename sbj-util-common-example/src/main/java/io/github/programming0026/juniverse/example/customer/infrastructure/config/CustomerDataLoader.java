@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * Creates two customers when the application starts, so the API has data to show. The tests do not use it
  * ({@code @Profile("!test")}).
+ *
+ * @author Java Universe
  */
 @Component
 @Profile("!test")

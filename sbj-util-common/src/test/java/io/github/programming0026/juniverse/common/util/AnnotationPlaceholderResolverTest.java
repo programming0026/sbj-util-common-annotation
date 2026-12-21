@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the resolution of placeholders in annotation attributes.
+ *
+ * @author Java Universe
  */
 class AnnotationPlaceholderResolverTest {
 

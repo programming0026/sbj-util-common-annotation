@@ -6,6 +6,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Date and time helpers.
+ *
+ * @author Java Universe
+ */
 public final class DateUtil {
 	/**
 	 * Instantiates a new date util.

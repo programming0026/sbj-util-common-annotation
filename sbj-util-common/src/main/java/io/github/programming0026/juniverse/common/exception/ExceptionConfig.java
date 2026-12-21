@@ -16,6 +16,8 @@ import java.time.ZoneId;
 
 /**
  * The Class ExceptionConfig.
+ *
+ * @author Java Universe
  */
 @Configuration
 public class ExceptionConfig implements ImportAware, EnvironmentAware {

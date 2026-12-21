@@ -22,6 +22,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Checks that the schema describes the bodies that the exception handler really writes.
+ *
+ * @author Java Universe
  */
 class ErrorResponseSchemaTest {
 

@@ -41,6 +41,12 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+/**
+ * Customises the OpenAPI document of springdoc: removes the servers and adds the request and response examples
+ * read from JSON files.
+ *
+ * @author Java Universe
+ */
 public class OpenApiCustomiserConfig implements OpenApiCustomizer, ImportAware {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(OpenApiCustomiserConfig.class);

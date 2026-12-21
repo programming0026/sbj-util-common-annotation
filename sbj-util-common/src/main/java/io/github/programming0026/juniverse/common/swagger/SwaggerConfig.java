@@ -21,6 +21,11 @@ import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.core.type.AnnotationMetadata;
 import io.github.programming0026.juniverse.common.util.AnnotationPlaceholderResolver;
 
+/**
+ * Configuration of {@code @EnableSwagger}: the OpenAPI information and the customiser of the examples.
+ *
+ * @author Java Universe
+ */
 public class SwaggerConfig implements ImportAware, EnvironmentAware {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(SwaggerConfig.class);

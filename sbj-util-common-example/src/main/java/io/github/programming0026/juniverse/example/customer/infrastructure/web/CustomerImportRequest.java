@@ -10,6 +10,7 @@ import java.util.List;
  * make the request fail, so the lines are not validated here.
  *
  * @param lines the lines, between 1 and 500
+ * @author Java Universe
  */
 public record CustomerImportRequest(@NotNull @Size(min = 1, max = 500) List<String> lines) {
 }

@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests the checks of the endpoint that plays the other service: a notice must have a well-formed email and a
  * positive customer id, and a customer is told about only once. Each test uses ids of its own, since the notices
  * are kept in memory for the whole run.
+ *
+ * @author Java Universe
  */
 @SpringBootTest
 @AutoConfigureMockMvc

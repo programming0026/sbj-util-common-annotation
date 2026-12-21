@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Tests the rules of a line of the import. Each rule gives its error as text, and only the first rule that the
  * line breaks is reported.
+ *
+ * @author Java Universe
  */
 class CustomerLineParserTest {
 

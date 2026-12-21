@@ -16,6 +16,8 @@ import io.github.programming0026.juniverse.common.util.AnnotationPlaceholderReso
 
 /**
  * The Class ReqResConfig.
+ *
+ * @author Java Universe
  */
 @Configuration
 @ComponentScan(basePackages = { "io.github.programming0026.juniverse.common.reqres" })

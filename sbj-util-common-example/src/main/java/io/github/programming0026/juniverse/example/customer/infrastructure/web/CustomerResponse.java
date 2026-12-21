@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
  * @param email the email
  * @param taxId the tax id, it is masked in the request and response logs
  * @param createdAt the creation date
+ * @author Java Universe
  */
 public record CustomerResponse(Long id, String name, String email, String taxId, LocalDateTime createdAt) {
 }

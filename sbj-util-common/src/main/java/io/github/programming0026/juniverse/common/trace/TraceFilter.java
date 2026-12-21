@@ -12,6 +12,12 @@ import java.io.IOException;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/**
+ * Filter that gives each request a trace id, reuses a valid one that comes from the client, and returns it in the
+ * response.
+ *
+ * @author Java Universe
+ */
 public class TraceFilter extends OncePerRequestFilter {
 	/** The values accepted as trace id when they come from the client. */
 	private static final Pattern VALID_TRACE = Pattern.compile("[A-Za-z0-9._:\\-]{1,128}");

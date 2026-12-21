@@ -26,6 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Tests that the trace id of a request goes in the calls that the service makes to other services, with each
  * of the HTTP clients of Spring. The service calls itself, so the header that arrives can be read.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(classes = OutgoingTraceTest.TestApp.class,
 		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

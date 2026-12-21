@@ -23,6 +23,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests of the benchmark aspect, its service and its configuration.
+ *
+ * @author Java Universe
  */
 class BenchmarkTest {
 

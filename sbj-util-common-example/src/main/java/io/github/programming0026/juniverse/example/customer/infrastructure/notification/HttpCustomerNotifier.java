@@ -22,6 +22,8 @@ import org.springframework.web.client.RestClient;
  *   <li>{@link Try}: a call that fails is a value, not an exception that reaches the customer who was just
  *       created.</li>
  * </ul>
+ *
+ * @author Java Universe
  */
 @Component
 public class HttpCustomerNotifier implements CustomerNotifier {

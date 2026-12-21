@@ -30,6 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Calls the API and checks what every annotation of the library adds to it.
+ *
+ * @author Java Universe
  */
 @SpringBootTest
 @AutoConfigureMockMvc

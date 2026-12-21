@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 /**
  * The customer as JPA stores it. It stays inside the persistence package: the rest of the application only
  * sees the domain {@code Customer}.
+ *
+ * @author Java Universe
  */
 @Entity
 @Table(name = "customers")

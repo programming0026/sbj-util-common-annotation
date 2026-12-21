@@ -15,6 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the configuration that registers the global exception handler.
+ *
+ * @author Java Universe
  */
 class ExceptionConfigTest {
 

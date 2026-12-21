@@ -25,6 +25,8 @@ import static org.mockito.Mockito.when;
 /**
  * Tests of the publication of the benchmark times as Micrometer metrics, with the beans that
  * {@code @EnableBenchmark} creates.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(classes = MicrometerBenchmarkListenerTest.TestApp.class)
 class MicrometerBenchmarkListenerTest {

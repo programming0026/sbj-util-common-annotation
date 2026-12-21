@@ -38,6 +38,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests of the translation of exceptions into problem detail responses.
+ *
+ * @author Java Universe
  */
 class GlobalExceptionHandlerTest {
 

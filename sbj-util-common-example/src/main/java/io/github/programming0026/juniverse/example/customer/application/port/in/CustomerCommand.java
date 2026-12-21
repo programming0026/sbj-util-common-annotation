@@ -6,6 +6,7 @@ package io.github.programming0026.juniverse.example.customer.application.port.in
  * @param name the name
  * @param email the email
  * @param taxId the tax id
+ * @author Java Universe
  */
 public record CustomerCommand(String name, String email, String taxId) {
 }

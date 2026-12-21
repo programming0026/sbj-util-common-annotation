@@ -11,6 +11,8 @@ import java.util.function.LongSupplier;
  * and the other threads do not change it, and it never goes down.
  * It needs the {@code com.sun.management} extension of HotSpot. When the JVM does not have it, or it is turned
  * off, every reading is {@link #UNAVAILABLE}, and nothing else fails.
+ *
+ * @author Java Universe
  */
 public final class AllocatedMemory {
 

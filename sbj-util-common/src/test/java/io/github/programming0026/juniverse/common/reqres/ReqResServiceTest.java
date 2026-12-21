@@ -15,6 +15,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests of the service that logs the requests and responses and masks the sensitive data.
+ *
+ * @author Java Universe
  */
 class ReqResServiceTest {
 

@@ -10,6 +10,7 @@ import java.util.List;
  *        otherwise they are kept and the ones of the file are added to them
  * @param requests request examples of the operation
  * @param responses response examples of the operation
+ * @author Java Universe
  */
 public record SwaggerOperation(String id, Boolean replaceResponses, List<SwaggerExample> requests,
 		List<SwaggerExample> responses) {

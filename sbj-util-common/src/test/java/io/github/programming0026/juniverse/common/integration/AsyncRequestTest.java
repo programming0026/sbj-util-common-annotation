@@ -46,6 +46,8 @@ import static org.awaitility.Awaitility.await;
  * Tests of the requests whose result is ready later, such as a {@code DeferredResult}, against a real server.
  * MockMvc does not follow the servlet container when it dispatches an asynchronous result, so these cases
  * need Tomcat.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(classes = AsyncRequestTest.TestApp.class,
 		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

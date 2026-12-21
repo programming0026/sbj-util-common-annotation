@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests the reading of the bytes that a thread allocated, and the way that the benchmark writes them.
+ *
+ * @author Java Universe
  */
 class AllocatedMemoryTest {
 

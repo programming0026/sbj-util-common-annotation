@@ -10,6 +10,7 @@ import java.util.List;
  *
  * @param created the customers that were stored, in the order of their lines
  * @param rejected the lines that were not stored, in order
+ * @author Java Universe
  */
 public record ImportReport(List<Customer> created, List<RejectedLine> rejected) {
 }

@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 /**
  * Converts a domain customer into the response of the API, with the {@link Transformer} of the library. Its
  * default method converts a whole list.
+ *
+ * @author Java Universe
  */
 @Component
 public class CustomerResponseMapper implements Transformer<CustomerResponse, Customer> {

@@ -35,6 +35,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests of the OpenAPI configuration and of the customiser that adds the examples.
+ *
+ * @author Java Universe
  */
 class SwaggerTest {
 

@@ -6,6 +6,8 @@ import java.io.Serial;
 
 /**
  * The Class ServiceException.
+ *
+ * @author Java Universe
  */
 public class ServiceException extends RuntimeException {
 	/** The Constant serialVersionUID. */

@@ -14,6 +14,8 @@ import java.util.UUID;
  * It is registered as a bean by {@code @EnableTrace}, and Spring Boot applies it to the executor of
  * {@code @Async} and to the scheduler of {@code @Scheduled}. An executor that the application creates by itself
  * needs {@code setTaskDecorator(new MdcTaskDecorator())}.
+ *
+ * @author Java Universe
  */
 public class MdcTaskDecorator implements TaskDecorator {
 

@@ -7,6 +7,11 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Writes the log line of each benchmarked method and tells the listeners that publish the metric.
+ *
+ * @author Java Universe
+ */
 public class BenchmarkService {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(BenchmarkService.class);

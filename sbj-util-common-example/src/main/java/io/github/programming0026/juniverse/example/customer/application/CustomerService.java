@@ -19,6 +19,8 @@ import java.util.List;
 /**
  * The use cases of the customers. It only depends on the domain and on its own ports, with no Spring and no
  * library annotation, so it can be tested with plain objects. {@code CustomerConfig} registers it as a bean.
+ *
+ * @author Java Universe
  */
 public class CustomerService implements CustomerUseCases {
 

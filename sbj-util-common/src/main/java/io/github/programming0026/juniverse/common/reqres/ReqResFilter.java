@@ -40,6 +40,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Filter that logs the request and the response of each call, with the sensitive data masked.
+ *
+ * @author Java Universe
+ */
 public class ReqResFilter extends OncePerRequestFilter {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(ReqResFilter.class);

@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests of {@link Try}, the outcome of an operation that may throw.
+ *
+ * @author Java Universe
  */
 class TryTest {
 

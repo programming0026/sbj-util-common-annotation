@@ -24,6 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Shows what {@code Try} is for in the notifier: when the other service is down, the customer is still created
  * and the failure is only a warning in the log.
+ *
+ * @author Java Universe
  */
 @SpringBootTest(properties = "example.notifications.url=http://localhost:1/api/notifications")
 @AutoConfigureMockMvc

@@ -14,6 +14,8 @@ import java.time.ZoneId;
 /**
  * Wires the application: the use cases do not use Spring, so they are created here, with the output port that
  * the infrastructure provides.
+ *
+ * @author Java Universe
  */
 @Configuration
 public class CustomerConfig {

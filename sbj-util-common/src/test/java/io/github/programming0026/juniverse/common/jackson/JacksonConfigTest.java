@@ -15,6 +15,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests of the object mapper configuration.
+ *
+ * @author Java Universe
  */
 class JacksonConfigTest {
 

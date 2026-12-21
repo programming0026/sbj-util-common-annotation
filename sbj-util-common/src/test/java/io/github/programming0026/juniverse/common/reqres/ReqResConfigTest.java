@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the configuration of the request and response logging.
+ *
+ * @author Java Universe
  */
 class ReqResConfigTest {
 

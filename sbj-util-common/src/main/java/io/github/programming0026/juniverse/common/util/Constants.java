@@ -1,5 +1,10 @@
 package io.github.programming0026.juniverse.common.util;
 
+/**
+ * Constants shared by the classes of the library.
+ *
+ * @author Java Universe
+ */
 public final class Constants {
 	/**
 	 * Instantiates a new constants.

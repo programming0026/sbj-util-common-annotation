@@ -10,6 +10,8 @@ import java.lang.annotation.Target;
 
 /**
  * The Interface EnableJackson.
+ *
+ * @author Java Universe
  */
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)

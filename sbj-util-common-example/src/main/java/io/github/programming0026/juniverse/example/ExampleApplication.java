@@ -11,6 +11,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * Customers CRUD. Every annotation below switches on one feature of sbj-util-common.
+ *
+ * @author Java Universe
  */
 @SpringBootApplication
 // A trace id per request: read from X-Trace-Id (or generated), put in the logs and in the response

@@ -10,6 +10,8 @@ import java.lang.annotation.ElementType;
 
 /**
  * The Interface EnableException.
+ *
+ * @author Java Universe
  */
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)

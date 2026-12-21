@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the entity to DTO transformer.
+ *
+ * @author Java Universe
  */
 class TransformerTest {
 

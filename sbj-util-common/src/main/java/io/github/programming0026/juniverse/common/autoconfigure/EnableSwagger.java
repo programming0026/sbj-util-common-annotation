@@ -11,6 +11,8 @@ import java.lang.annotation.Target;
 
 /**
  * The Interface EnableSwagger.
+ *
+ * @author Java Universe
  */
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)

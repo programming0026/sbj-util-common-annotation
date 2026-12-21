@@ -12,6 +12,11 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Aspect that measures the methods marked with {@link Benchmark}, or all of those of a marked class.
+ *
+ * @author Java Universe
+ */
 @Aspect
 public class BenchmarkAspect {
 	/**

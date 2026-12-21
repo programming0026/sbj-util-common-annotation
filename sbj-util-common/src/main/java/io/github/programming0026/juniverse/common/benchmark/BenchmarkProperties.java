@@ -11,6 +11,7 @@ package io.github.programming0026.juniverse.common.benchmark;
  * @param allocatedBytes the bytes that the thread allocated during the execution, or -1 when they were not
  *        measured, because {@code includeMemory} is false or the JVM cannot tell
  * @param includeMemory whether the memory was asked for
+ * @author Java Universe
  */
 public record BenchmarkProperties(
 		String methodName,

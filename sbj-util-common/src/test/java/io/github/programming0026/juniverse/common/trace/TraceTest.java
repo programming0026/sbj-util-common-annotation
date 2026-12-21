@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests of the trace filter and its configuration.
+ *
+ * @author Java Universe
  */
 class TraceTest {
 

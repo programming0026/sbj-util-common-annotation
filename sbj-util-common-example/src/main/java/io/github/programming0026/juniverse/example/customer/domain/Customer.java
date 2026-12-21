@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
  * @param email the email, unique
  * @param taxId the tax id
  * @param createdAt when the customer was created
+ * @author Java Universe
  */
 public record Customer(Long id, String name, String email, String taxId, LocalDateTime createdAt) {
 

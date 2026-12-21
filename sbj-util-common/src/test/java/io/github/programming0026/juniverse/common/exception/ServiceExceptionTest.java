@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests of the service exception and its validation error.
+ *
+ * @author Java Universe
  */
 class ServiceExceptionTest {
 

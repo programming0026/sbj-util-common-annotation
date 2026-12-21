@@ -21,6 +21,7 @@ import java.util.Objects;
  * @param hideResponseFields the hide response fields
  * @param hideHeaders the hide headers
  * @param hideParams the hide params
+ * @author Java Universe
  */
 public record ReqResProperties(
 		String method,

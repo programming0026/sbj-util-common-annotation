@@ -19,6 +19,7 @@ import java.util.function.Function;
  *
  *
  * @param <T> type of the value on success
+ * @author Java Universe
  */
 public sealed interface Try<T> permits Try.Success, Try.Failure {
 

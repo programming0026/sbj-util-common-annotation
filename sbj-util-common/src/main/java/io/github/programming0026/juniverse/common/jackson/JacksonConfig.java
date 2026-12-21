@@ -23,6 +23,8 @@ import java.util.TimeZone;
 
 /**
  * The Class JacksonConfig.
+ *
+ * @author Java Universe
  */
 @Configuration
 @ComponentScan(basePackages = {"io.github.programming0026.juniverse.common.jackson"})

@@ -19,6 +19,11 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotationMetadata;
 import io.github.programming0026.juniverse.common.util.AnnotationPlaceholderResolver;
 
+/**
+ * Configuration of {@code @EnableTrace}: the filter, the task decorator and the trace id of the outgoing calls.
+ *
+ * @author Java Universe
+ */
 @Configuration
 @ComponentScan(basePackages = { "io.github.programming0026.juniverse.common.trace" })
 public class TraceConfig implements ImportAware, EnvironmentAware {

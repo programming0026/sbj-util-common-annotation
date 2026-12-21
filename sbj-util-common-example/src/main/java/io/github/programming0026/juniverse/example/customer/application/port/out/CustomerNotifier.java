@@ -5,6 +5,8 @@ import io.github.programming0026.juniverse.example.customer.domain.Customer;
 /**
  * Output port: how the application tells other systems that something happened to a customer. The
  * infrastructure decides how (here, a call to another service), and the application does not wait for it.
+ *
+ * @author Java Universe
  */
 public interface CustomerNotifier {
 

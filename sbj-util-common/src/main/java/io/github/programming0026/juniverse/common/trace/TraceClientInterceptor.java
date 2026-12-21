@@ -17,6 +17,8 @@ import java.io.IOException;
  * {@code builder.requestInterceptor(new TraceClientInterceptor("X-Trace-Id"))}. {@code RestTemplate} is
  * deprecated for removal in Spring Framework 8, so it is not configured; the interceptor can still be added to
  * one by hand.
+ *
+ * @author Java Universe
  */
 public class TraceClientInterceptor implements ClientHttpRequestInterceptor {
 

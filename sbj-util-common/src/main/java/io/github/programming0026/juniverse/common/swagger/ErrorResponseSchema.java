@@ -10,6 +10,8 @@ import java.util.List;
 
 /**
  * The OpenAPI schema of the error body written by the global exception handler of the library.
+ *
+ * @author Java Universe
  */
 public final class ErrorResponseSchema {
 

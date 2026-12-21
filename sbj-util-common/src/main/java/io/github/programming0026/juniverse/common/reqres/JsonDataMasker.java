@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
  * and truncated or malformed bodies are still masked. Keys are matched ignoring case, at any depth.
  * Strings (including escaped quotes), booleans, objects and arrays are replaced by a mask string,
  * numbers by a numeric mask, and {@code null} is left as it is.
+ *
+ * @author Java Universe
  */
 public class JsonDataMasker {
 

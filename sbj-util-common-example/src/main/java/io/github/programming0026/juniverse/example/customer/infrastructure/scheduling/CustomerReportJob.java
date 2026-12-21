@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * Logs how many customers there are, now and then. No request starts it, so there is no trace id to carry; the
  * library gives every run its own, and all the logs of one run share it.
+ *
+ * @author Java Universe
  */
 @Component
 public class CustomerReportJob {
