@@ -28,9 +28,21 @@ configuration code.
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common-annotation</artifactId>
-    <version>2.0.1</version>
+    <version>2.0.2</version>
 </dependency>
 ```
+
+> [!IMPORTANT]
+> **Upgrading to 2.0.2.** Validation errors no longer include the rejected value (`rejectedValue`) by default, because
+> it may be sensitive data. If your need it, turn it on with
+> `@EnableException(includeRejectedValue = true)`.
+>
+> The default time zone of `@EnableException` and `@EnableJackson` is now `UTC`.
+
+**Previous coordinates.** Earlier versions were published as `io.github.programming0026:sbj-util-common` (2.0.0) and
+`io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Those artifacts are not updated any more: use
+`io.github.programming0026:sbj-util-common-annotation`, as shown above. The root Java package
+`io.github.programming0026.juniverse.common` did not change.
 
 ## Quick start
 
@@ -176,7 +188,7 @@ Registers a global exception handler (`@RestControllerAdvice`) so that every err
 {
   "status": 409,
   "title": "Conflict",
-  "timestamp": "2026-12-18T10:15:30.123-06:00",
+  "timestamp": "2026-12-18T16:15:30.123Z",
   "error": "Conflict",
   "message": "already exists",
   "path": "/api/users",
@@ -186,13 +198,14 @@ Registers a global exception handler (`@RestControllerAdvice`) so that every err
 
 | Attribute | Default | Description |
 |---|---|---|
-| `timeZone` | `America/Mexico_City` | Time zone of the `timestamp` |
-| `timestampWithOffset` | `true` | `true` writes the timestamp with its offset (`2026-12-18T10:15:30.123-06:00`), `false` writes the local date and time only (`2026-12-18T10:15:30.123`) |
+| `timeZone` | `UTC` | Time zone of the `timestamp` |
+| `timestampWithOffset` | `true` | `true` writes the timestamp with its offset (`2026-12-18T16:15:30.123Z`), `false` writes the local date and time only (`2026-12-18T16:15:30.123`) |
+| `includeRejectedValue` | `false` | `true` adds the rejected value to each validation error, as `rejectedValue`. The value may be sensitive, and `hideFields` does not mask it in the log by the name of the original field |
 
 | Exception | Response |
 |---|---|
 | `ServiceException` | The status you give it, and its message |
-| `MethodArgumentNotValidException`, `ConstraintViolationException` | 400, with an `errors` list (`field`, `message`, `rejectedValue`) |
+| `MethodArgumentNotValidException`, `ConstraintViolationException` | 400, with an `errors` list (`field`, `message`; also `rejectedValue` with `includeRejectedValue = true`) |
 | `MethodArgumentTypeMismatchException` | 400, naming the parameter and the expected type |
 | `HttpMessageNotReadableException` (malformed JSON) | 400 |
 | Spring MVC errors with a 4xx status (404, 405, 415...) | They keep their status and headers |
@@ -258,7 +271,7 @@ part of Jackson 3 and need no registration.
 
 | Attribute | Default | Description |
 |---|---|---|
-| `timeZone` | `America/Mexico_City` | Default time zone |
+| `timeZone` | `UTC` | Default time zone |
 | `serializationInclusion` | `NON_NULL` | Which properties are written |
 | `writeDatesAsTimestamps` | `false` | Dates as numbers instead of ISO text |
 | `failOnUnknownProperties` | `false` | Fail when the JSON has unknown properties |
@@ -330,7 +343,7 @@ Rules:
   response. If the schema does not exist, it is ignored and a warning is logged.
 * **Error schema:** when `@EnableException` is also used, the library adds the schema `ServiceErrorResponse` to
   the components of the document. It describes the error body of the exception handler (`status`, `title`,
-  `timestamp`, `error`, `message`, `path`, `trace` and, for validation errors, `errors`). It is used by default
+  `timestamp`, `error`, `message`, `path`, `trace` and, for validation errors, `errors`; `rejectedValue` only with `includeRejectedValue = true`). It is used by default
   for every response of the file with status 400 or higher that has no schema yet, so the 400 above is
   documented with the real error shape. A `"schema"` in the file, or a schema that springdoc already
   generated, takes precedence. If your document already has a schema with that name, it is left as it is.
@@ -397,6 +410,9 @@ mvn verify
 ```
 
 `verify` runs the unit and integration tests, and fails if the code does not meet:
+
+* at least 80 % of the code complexity covered by tests (JaCoCo);
+* no violations of `config/checkstyle.xml`.
 
 ## License
 

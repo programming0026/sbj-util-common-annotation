@@ -28,9 +28,22 @@ Requisitos: Java 21, Spring Boot 4.x y una aplicación Spring MVC (servlet).
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common-annotation</artifactId>
-    <version>2.0.1</version>
+    <version>2.0.2</version>
 </dependency>
 ```
+
+> [!IMPORTANT]
+> **Al actualizar a 2.0.2.** Los errores de validación ya no incluyen por defecto el valor rechazado
+> (`rejectedValue`), porque puede ser un dato sensible. Si tus clientes lo necesitan, actívalo con
+> `@EnableException(includeRejectedValue = true)`.
+>
+> La zona horaria por defecto de `@EnableException` y `@EnableJackson` ahora es `UTC` en lugar de
+> `America/Mexico_City`. Para conservar la anterior, indica `timeZone = "America/Mexico_City"` en cada anotación.
+
+**Coordenadas anteriores.** Las versiones previas se publicaron como `io.github.programming0026:sbj-util-common`
+(2.0.0) y `io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Esos artefactos ya no se actualizan:
+usa `io.github.programming0026:sbj-util-common-annotation`, como se muestra arriba. El paquete Java raíz
+`io.github.programming0026.juniverse.common` no cambió.
 
 ```java
 @SpringBootApplication

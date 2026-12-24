@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -34,12 +36,18 @@ public class GlobalExceptionHandler {
 	/** The logger. */
 	private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+	/** The message of a value that cannot be converted, since the one of Spring repeats the value. */
+	private static final String INVALID_VALUE = "invalid value";
 
 	/** The time zone used for the timestamp of the errors. */
 	private final ZoneId zoneId;
 
 	/** Whether the timestamp includes the offset of the time zone. */
 	private final boolean timestampWithOffset;
+
+	/** Whether the validation errors include the rejected value. */
+	private final boolean includeRejectedValue;
+
 
 	/**
 	 * Instantiates a new global exception handler whose timestamps include the offset.
@@ -51,14 +59,26 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * Instantiates a new global exception handler.
+	 * Instantiates a new global exception handler that leaves out the rejected values.
 	 *
 	 * @param zoneId the time zone used for the timestamp of the errors
 	 * @param timestampWithOffset true to write an {@code OffsetDateTime}, false to write a {@code LocalDateTime}
 	 */
 	public GlobalExceptionHandler(ZoneId zoneId, boolean timestampWithOffset) {
+		this(zoneId, timestampWithOffset, false);
+	}
+
+	/**
+	 * Instantiates a new global exception handler.
+	 *
+	 * @param zoneId the time zone used for the timestamp of the errors
+	 * @param timestampWithOffset true to write an {@code OffsetDateTime}, false to write a {@code LocalDateTime}
+	 * @param includeRejectedValue true to include the rejected value in the validation errors
+	 */
+	public GlobalExceptionHandler(ZoneId zoneId, boolean timestampWithOffset, boolean includeRejectedValue) {
 		this.zoneId = zoneId;
 		this.timestampWithOffset = timestampWithOffset;
+		this.includeRejectedValue = includeRejectedValue;
 	}
 
 	/**
@@ -89,15 +109,16 @@ public class GlobalExceptionHandler {
 			MethodArgumentNotValidException ex,
 			HttpServletRequest request) {
 
-		LOG.error("ValidationException: {}", ex.getMessage());
+		List<String> rejected = ex.getBindingResult().getAllErrors().stream().map(this::describe).toList();
+		LOG.error("ValidationException: {}",  rejected);
 
 		List<ValidationError> validationErrors = ex.getBindingResult()
 				.getFieldErrors()
 				.stream()
 				.map(error -> new ValidationError(
 						error.getField(),
-						error.getDefaultMessage(),
-						error.getRejectedValue()
+						error.isBindingFailure() ? INVALID_VALUE : error.getDefaultMessage(),
+						exposed(error.getRejectedValue())
 				))
 				.toList();
 
@@ -126,7 +147,7 @@ public class GlobalExceptionHandler {
 				.map(violation -> new ValidationError(
 						violation.getPropertyPath().toString(),
 						violation.getMessage(),
-						violation.getInvalidValue()
+						exposed(violation.getInvalidValue())
 				))
 				.toList();
 
@@ -264,6 +285,37 @@ public class GlobalExceptionHandler {
 	public boolean isTimestampWithOffset() {
 		return timestampWithOffset;
 	}
+
+	/**
+	 * Whether the validation errors include the rejected value.
+	 *
+	 * @return true if the rejected value is included
+	 */
+	public boolean isIncludeRejectedValue() {
+		return includeRejectedValue;
+	}
+
+	/**
+	 * Gives the rejected value only when it can be exposed.
+	 *
+	 * @param value the rejected value
+	 * @return the value, or null when it must be left out
+	 */
+	private Object exposed(Object value) {
+		return includeRejectedValue ? value : null;
+	}
+
+	/**
+	 * Describes a validation error for the log, without its value.
+	 *
+	 * @param error the validation error
+	 * @return the field, or the object when the error is not of one field, and the code of the constraint
+	 */
+	private String describe(ObjectError error) {
+		String name = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
+		return name + ": " + error.getCode();
+	}
+
 
 	/**
 	 * Current time in the configured time zone, with or without its offset.

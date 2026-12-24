@@ -28,12 +28,23 @@ public final class ErrorResponseSchema {
 	}
 
 	/**
-	 * Creates the schema of the error body.
+	 * Creates the schema of the error body, without the rejected value of the validation errors.
 	 *
 	 * @param timestampWithOffset true if the timestamp is written with the offset of the time zone
 	 * @return the schema
 	 */
 	public static ObjectSchema create(boolean timestampWithOffset) {
+		return create(timestampWithOffset, false);
+	}
+
+	/**
+	 * Creates the schema of the error body.
+	 *
+	 * @param timestampWithOffset true if the timestamp is written with the offset of the time zone
+	 * @param includeRejectedValue true if the validation errors include the rejected value
+	 * @return the schema
+	 */
+	public static ObjectSchema create(boolean timestampWithOffset, boolean includeRejectedValue) {
 		StringSchema timestamp = new StringSchema();
 		timestamp.setDescription("Date and time of the error");
 		if (timestampWithOffset) {
@@ -46,8 +57,10 @@ public final class ErrorResponseSchema {
 		ObjectSchema validationError = new ObjectSchema();
 		validationError.addProperty("field", new StringSchema());
 		validationError.addProperty(MESSAGE, new StringSchema());
-		validationError.addProperty("rejectedValue",
-				new Schema<>().description("The value that was rejected, of any type"));
+		if (includeRejectedValue) {
+			validationError.addProperty("rejectedValue",
+					new Schema<>().description("The value that was rejected, of any type"));
+		}
 
 		ObjectSchema schema = new ObjectSchema();
 		schema.setDescription("Error returned by the service");

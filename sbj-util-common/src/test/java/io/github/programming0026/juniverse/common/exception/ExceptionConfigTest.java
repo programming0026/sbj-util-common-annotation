@@ -35,6 +35,50 @@ class ExceptionConfigTest {
 	}
 
 	/**
+	 * Configuration that asks for the rejected value in the validation errors.
+	 */
+	@EnableException(includeRejectedValue = true)
+	static class WithRejectedValue {
+	}
+
+	/**
+	 * Reads from the annotation whether the validation errors include the rejected value.
+	 */
+	@Test
+	void rejectedValueOptionIsReadFromTheAnnotation() {
+		ExceptionConfig config = new ExceptionConfig();
+		config.setEnvironment(new MockEnvironment());
+		config.setImportMetadata(AnnotationMetadata.introspect(WithRejectedValue.class));
+
+		assertThat(config.globalExceptionHandler().isIncludeRejectedValue()).isTrue();
+	}
+
+	/**
+	 * Configuration that keeps every default of the annotation.
+	 */
+	@EnableException
+	static class Defaults {
+	}
+
+	/**
+	 * Writes the timestamp in UTC when the annotation gives no time zone.
+	 */
+	@Test
+	void timeZoneIsUtcByDefault() {
+		ExceptionConfig config = new ExceptionConfig();
+		config.setEnvironment(new MockEnvironment());
+		config.setImportMetadata(AnnotationMetadata.introspect(Defaults.class));
+
+		ProblemDetail body = config.globalExceptionHandler()
+				.handleServiceException(new ServiceException(HttpStatus.CONFLICT, "dup"),
+						new MockHttpServletRequest()).getBody();
+
+		assertThat(body).isNotNull();
+		OffsetDateTime timestamp = (OffsetDateTime) body.getProperties().get("timestamp");
+		assertThat(timestamp.getOffset()).isEqualTo(java.time.ZoneOffset.UTC);
+	}
+
+	/**
 	 * Creates the handler with the time zone resolved from the annotation.
 	 */
 	@Test

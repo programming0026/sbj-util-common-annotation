@@ -72,6 +72,17 @@ class JacksonConfigTest {
 	}
 
 	/**
+	 * Uses UTC when the annotation gives no time zone.
+	 */
+	@Test
+	void timeZoneIsUtcByDefault() {
+		ObjectMapper mapper = mapper(Defaults.class);
+
+		assertThat(mapper.serializationConfig().getTimeZone().getID()).isEqualTo("UTC");
+		assertThat(mapper.deserializationConfig().getTimeZone().getID()).isEqualTo("UTC");
+	}
+
+	/**
 	 * Ignores unknown properties and rejects null primitives by default.
 	 */
 	@Test

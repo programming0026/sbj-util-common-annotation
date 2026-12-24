@@ -141,7 +141,7 @@ class GlobalExceptionHandlerTest {
 		assertThat(props(response)).containsEntry("error", "Validation Failed");
 		@SuppressWarnings("unchecked")
 		List<ValidationError> errors = (List<ValidationError>) props(response).get("errors");
-		assertThat(errors).containsExactly(new ValidationError("name", "must not be blank", "bad"));
+		assertThat(errors).containsExactly(new ValidationError("name", "must not be blank", null));
 	}
 
 	/**
@@ -163,7 +163,35 @@ class GlobalExceptionHandlerTest {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 		assertThat(props(response)).containsEntry("error", "Constraint Violation");
 		List<ValidationError> errors = (List<ValidationError>) props(response).get("errors");
-		assertThat(errors).containsExactly(new ValidationError("field", "invalid", 5));
+		assertThat(errors).containsExactly(new ValidationError("field", "invalid", null));
+	}
+
+	/**
+	 * Includes the rejected value of both kinds of validation error when the option is turned on.
+	 */
+	@Test
+	@SuppressWarnings("unchecked")
+	void includesTheRejectedValueWhenTurnedOn() throws Exception {
+		GlobalExceptionHandler including = new GlobalExceptionHandler(ZoneId.of("UTC"), true, true);
+		BeanPropertyBindingResult binding = new BeanPropertyBindingResult(new Object(), "target");
+		binding.addError(new FieldError("target", "name", "bad", false, null, null, "must not be blank"));
+		MethodParameter parameter = new MethodParameter(Object.class.getMethod("equals", Object.class), 0);
+		ConstraintViolation<Object> violation = mock(ConstraintViolation.class);
+		Path path = mock(Path.class);
+		when(path.toString()).thenReturn("field");
+		when(violation.getPropertyPath()).thenReturn(path);
+		when(violation.getMessage()).thenReturn("invalid");
+		when(violation.getInvalidValue()).thenReturn(5);
+
+		ResponseEntity<ProblemDetail> body = including.handleValidationException(
+				new MethodArgumentNotValidException(parameter, binding), request);
+		ResponseEntity<ProblemDetail> constraint = including.handleConstraintViolationException(
+				new ConstraintViolationException(Set.of(violation)), request);
+
+		assertThat((List<ValidationError>) props(body).get("errors"))
+				.containsExactly(new ValidationError("name", "must not be blank", "bad"));
+		assertThat((List<ValidationError>) props(constraint).get("errors"))
+				.containsExactly(new ValidationError("field", "invalid", 5));
 	}
 
 	/**

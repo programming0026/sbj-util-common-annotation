@@ -28,9 +28,20 @@ proyecto se comporten igual sin copiar código de configuración.
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-common-annotation</artifactId>
-    <version>2.0.1</version>
+    <version>2.0.2</version>
 </dependency>
 ```
+
+> [!IMPORTANT]
+> **Al actualizar a 2.0.2.** Los errores de validación ya no incluyen por defecto el valor rechazado
+> (`rejectedValue`), porque puede ser un dato sensible. Si lo necesitan, actívalo con `@EnableException(includeRejectedValue = true)`.
+>
+> La zona horaria por defecto de `@EnableException` y `@EnableJackson` ahora es `UTC`.
+
+**Coordenadas anteriores.** Las versiones previas se publicaron como `io.github.programming0026:sbj-util-common`
+(2.0.0) y `io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Esos artefactos ya no se actualizan:
+usa `io.github.programming0026:sbj-util-common-annotation`, como se muestra arriba. El paquete Java raíz
+`io.github.programming0026.juniverse.common` no cambió.
 
 ## Inicio rápido
 
@@ -179,7 +190,7 @@ misma forma JSON (tipo de contenido `application/problem+json`).
 {
   "status": 409,
   "title": "Conflict",
-  "timestamp": "2026-12-18T10:15:30.123-06:00",
+  "timestamp": "2026-12-18T16:15:30.123Z",
   "error": "Conflict",
   "message": "already exists",
   "path": "/api/users",
@@ -189,13 +200,14 @@ misma forma JSON (tipo de contenido `application/problem+json`).
 
 | Atributo | Por defecto | Descripción |
 |---|---|---|
-| `timeZone` | `America/Mexico_City` | Zona horaria del `timestamp` |
-| `timestampWithOffset` | `true` | `true` escribe el timestamp con su offset (`2026-12-18T10:15:30.123-06:00`), `false` escribe solo la fecha y hora local (`2026-12-18T10:15:30.123`) |
+| `timeZone` | `UTC` | Zona horaria del `timestamp` |
+| `timestampWithOffset` | `true` | `true` escribe el timestamp con su offset (`2026-12-18T16:15:30.123Z`), `false` escribe solo la fecha y hora local (`2026-12-18T16:15:30.123`) |
+| `includeRejectedValue` | `false` | `true` añade a cada error de validación el valor rechazado, como `rejectedValue`. El valor puede ser sensible, y `hideFields` no lo enmascara en el log por el nombre del campo original |
 
 | Excepción | Respuesta |
 |---|---|
 | `ServiceException` | El código que le indiques y su mensaje |
-| `MethodArgumentNotValidException`, `ConstraintViolationException` | 400, con una lista `errors` (`field`, `message`, `rejectedValue`) |
+| `MethodArgumentNotValidException`, `ConstraintViolationException` | 400, con una lista `errors` (`field`, `message`; además `rejectedValue` con `includeRejectedValue = true`) |
 | `MethodArgumentTypeMismatchException` | 400, indicando el parámetro y el tipo esperado |
 | `HttpMessageNotReadableException` (JSON mal formado) | 400 |
 | Errores de Spring MVC con código 4xx (404, 405, 415...) | Conservan su código y sus headers |
@@ -261,7 +273,7 @@ vienen incluidos en Jackson 3 y no hay que registrarlos.
 
 | Atributo | Por defecto | Descripción |
 |---|---|---|
-| `timeZone` | `America/Mexico_City` | Zona horaria por defecto |
+| `timeZone` | `UTC` | Zona horaria por defecto |
 | `serializationInclusion` | `NON_NULL` | Qué propiedades se escriben |
 | `writeDatesAsTimestamps` | `false` | Fechas como números en lugar de texto ISO |
 | `failOnUnknownProperties` | `false` | Falla si el JSON trae propiedades desconocidas |
@@ -332,7 +344,7 @@ Reglas:
   esa respuesta. Si el esquema no existe, se ignora y se registra una advertencia.
 * **Esquema de error:** cuando también usas `@EnableException`, la librería agrega al documento el esquema
   `ServiceErrorResponse`. Describe el cuerpo de error del manejador de excepciones (`status`, `title`,
-  `timestamp`, `error`, `message`, `path`, `trace` y, en los errores de validación, `errors`). Se usa por
+  `timestamp`, `error`, `message`, `path`, `trace` y, en los errores de validación, `errors`; `rejectedValue` solo con `includeRejectedValue = true`). Se usa por
   defecto en cada respuesta del archivo con código 400 o mayor que todavía no tenga esquema, así que el 400
   de arriba queda documentado con la forma real del error. Un `"schema"` del archivo, o un esquema que
   springdoc ya generó, tiene prioridad. Si tu documento ya tiene un esquema con ese nombre, se deja como está.
@@ -401,6 +413,9 @@ mvn verify
 ```
 
 `verify` ejecuta las pruebas unitarias y de integración, y falla si el código no cumple:
+
+* al menos un 80 % de la complejidad del código cubierta por pruebas (JaCoCo);
+* ninguna violación de `config/checkstyle.xml`.
 
 ## Licencia
 

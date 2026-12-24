@@ -24,7 +24,7 @@
             "status": 400, "title": "Bad Request", "timestamp": "2026-12-18T10:15:30.123-06:00",
             "error": "Validation Failed", "message": "The data provided is invalid.", "path": "/api/customers",
             "trace": "3d8cba78-ab24-4371-b431-1549dceba3cc",
-            "errors": [ { "field": "email", "message": "must be a well-formed email address", "rejectedValue": "ana" } ]
+            "errors": [ { "field": "email", "message": "must be a well-formed email address" } ]
           }
         },
         {

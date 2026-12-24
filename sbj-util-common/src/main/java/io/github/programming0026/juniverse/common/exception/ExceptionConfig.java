@@ -40,7 +40,8 @@ public class ExceptionConfig implements ImportAware, EnvironmentAware {
 	public GlobalExceptionHandler globalExceptionHandler() {
 		LOG.info("Enable exception");
 		return new GlobalExceptionHandler(ZoneId.of(attributes.getString("timeZone")),
-				attributes.getBoolean("timestampWithOffset"));
+				attributes.getBoolean("timestampWithOffset"),
+				attributes.getBoolean("includeRejectedValue"));
 	}
 
 	/**

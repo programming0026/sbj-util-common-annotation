@@ -29,6 +29,16 @@ public final class LogCapture {
 	 * @return the formatted INFO messages, in order
 	 */
 	public static List<String> infoOf(Class<?> source, Runnable action) {
+		return eventsOf(source, action).stream()
+				.filter(event -> event.getLevel() == Level.INFO)
+				.map(ILoggingEvent::getFormattedMessage)
+				.toList();
+	}
+
+	/**
+	 * Runs an action and collects the events of the logger of a class.
+	 */
+	private static List<ILoggingEvent> eventsOf(Class<?> source, Runnable action) {
 		Logger logger = (Logger) LoggerFactory.getLogger(source);
 		ListAppender<ILoggingEvent> appender = new ListAppender<>();
 		appender.start();
@@ -38,9 +48,6 @@ public final class LogCapture {
 		} finally {
 			logger.detachAppender(appender);
 		}
-		return appender.list.stream()
-				.filter(event -> event.getLevel() == Level.INFO)
-				.map(ILoggingEvent::getFormattedMessage)
-				.toList();
+		return appender.list;
 	}
 }

@@ -50,7 +50,8 @@ public class SwaggerConfig implements ImportAware, EnvironmentAware {
 		GlobalExceptionHandler handler = exceptionHandler.getIfAvailable();
 		Schema<?> errorSchema = handler == null
 				? null
-				: ErrorResponseSchema.create(handler.isTimestampWithOffset());
+				: ErrorResponseSchema.create(handler.isTimestampWithOffset(),
+						handler.isIncludeRejectedValue());
 		return new OpenApiCustomiserConfig(request, resolver, attributes, errorSchema);
 	}
 

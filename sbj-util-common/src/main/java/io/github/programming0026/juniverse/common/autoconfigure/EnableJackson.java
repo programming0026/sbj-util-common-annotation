@@ -18,11 +18,11 @@ import java.lang.annotation.Target;
 @Import(JacksonConfig.class)
 public @interface EnableJackson {
 	/**
-	 * Time zone.
+	 * Default time zone of the mapper.
 	 *
-	 * @return the string
+	 * @return the id of the time zone, {@code UTC} by default
 	 */
-	String timeZone() default "America/Mexico_City";
+	String timeZone() default "UTC";
 
 	/**
 	 * Serialization inclusion.

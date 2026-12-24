@@ -66,7 +66,7 @@ class NotificationControllerTest {
         notify(notice("9002", "test"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("email"))
-                .andExpect(jsonPath("$.errors[0].rejectedValue").value("test"));
+                .andExpect(jsonPath("$.errors[0].rejectedValue").doesNotExist());
 
         mockMvc.perform(get("/api/notifications"))
                 .andExpect(jsonPath("$[?(@.customerId==9002)]").value(not(hasItem(org.hamcrest.Matchers.anything()))));

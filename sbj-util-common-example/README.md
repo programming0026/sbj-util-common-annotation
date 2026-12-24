@@ -127,7 +127,7 @@ The log file is always UTF-8.
 | Annotation | Where | What you can see |
 |---|---|---|
 | `@EnableTrace` | `ExampleApplication` | Every response has `X-Trace-Id`. Send your own and it is kept; a value that is not safe is replaced. The id appears in every log line (`[trace-id]`), because [`logback-spring.xml`](src/main/resources/logback-spring.xml) includes the `log.xml` of the library |
-| `@EnableException` | `ExampleApplication`, `CustomerExceptionHandler` | The domain exceptions do not know HTTP: `CustomerExceptionHandler` turns them into a 404 and a 409 with the library handler. An invalid body gives a 400 with `errors`. All errors have the same JSON, with `trace` and a `timestamp` in the configured time zone |
+| `@EnableException` | `ExampleApplication`, `CustomerExceptionHandler` | The domain exceptions do not know HTTP: `CustomerExceptionHandler` turns them into a 404 and a 409 with the library handler. An invalid body gives a 400 with `errors` (`field` and `message`; the rejected value is left out by default). All errors have the same JSON, with `trace` and a `timestamp` in the configured time zone |
 | `@EnableRequestResponse` | `ExampleApplication` | `REQUEST` and `RESPONSE` log lines. `taxId` is masked in both bodies (`hideFields`), `access_token` in the URL and `Authorization` in the headers are masked by default, and `X-Example-Key` is added with `additionalHideHeaders` |
 | `@EnableBenchmark` + `@Benchmark` | `ExampleApplication`, `CustomerController` | A `BENCHMARK - CustomerController.findAll \| Time: ...` line for each request. It is on the web adapter so the application layer has no library annotations |
 | `@EnableJackson` | `ExampleApplication` | A preconfigured `ObjectMapper`; dates are written as ISO text |

@@ -19,11 +19,11 @@ import java.lang.annotation.ElementType;
 @Import(ExceptionConfig.class)
 public @interface EnableException {
 	/**
-	 * Time zone.
+	 * Time zone of the timestamp of the errors.
 	 *
-	 * @return the string
+	 * @return the id of the time zone, {@code UTC} by default
 	 */
-	String timeZone() default "America/Mexico_City";
+	String timeZone() default "UTC";
 
 	/**
 	 * Whether the timestamp of the errors includes the offset of the time zone.
@@ -33,4 +33,14 @@ public @interface EnableException {
 	 * @return true to include the offset, false to write the local date and time only
 	 */
 	boolean timestampWithOffset() default true;
+
+	/**
+	 * Whether each validation error includes the value that was rejected, as {@code rejectedValue}.
+	 * It is off by default because the value may be sensitive, such as a password that is too short. When it is
+	 * on, the value travels in the response, and {@code hideFields} of {@link EnableRequestResponse} does not
+	 * mask it in the log by the name of the original field.
+	 *
+	 * @return true to include the rejected value, false to leave it out
+	 */
+	boolean includeRejectedValue() default false;
 }

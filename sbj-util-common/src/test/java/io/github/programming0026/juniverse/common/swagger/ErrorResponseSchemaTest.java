@@ -3,6 +3,7 @@ package io.github.programming0026.juniverse.common.swagger;
 import io.github.programming0026.juniverse.common.exception.GlobalExceptionHandler;
 import io.github.programming0026.juniverse.common.exception.ServiceException;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -77,8 +78,22 @@ class ErrorResponseSchemaTest {
 		assertThat(body).isNotNull();
 		assertThat(keysOf(body)).isSubsetOf(schema.getProperties().keySet()).contains("errors");
 		assertThat(keysOf(body)).containsAll(schema.getRequired());
-		Schema<?> item = ((io.swagger.v3.oas.models.media.ArraySchema) schema.getProperties().get("errors")).getItems();
-		assertThat(item.getProperties().keySet()).containsExactlyInAnyOrder("field", "message", "rejectedValue");
+		Schema<?> item = ((ArraySchema) schema.getProperties().get("errors")).getItems();
+		assertThat(item.getProperties().keySet()).containsExactlyInAnyOrder("field", "message");
+	}
+
+	/**
+	 * Describes the rejected value only when the handler writes it.
+	 */
+	@Test
+	void describesTheRejectedValueWhenTurnedOn() {
+		Schema<?> including = ErrorResponseSchema.create(true, true);
+
+		Schema<?> item = ((ArraySchema) including.getProperties().get("errors"))
+				.getItems();
+
+		assertThat(item.getProperties().keySet())
+				.containsExactlyInAnyOrder("field", "message", "rejectedValue");
 	}
 
 	/**
