@@ -37,8 +37,7 @@ Requirements: Java 21, Spring Boot 4.x and a Spring MVC (servlet) application.
 > it may be sensitive data. If your clients need it, turn it on with
 > `@EnableException(includeRejectedValue = true)`.
 >
-> The default time zone of `@EnableException` and `@EnableJackson` is now `UTC` instead of `America/Mexico_City`.
-> To keep the previous one, set `timeZone = "America/Mexico_City"` on each annotation.
+> The default time zone of `@EnableException` and `@EnableJackson` is now `UTC`.
 >
 > The default contact data of `@EnableSwagger` (`contactName`, `contactUrl`, `contactEmail`) is now
 > `API Support`, `https://example.com` and `support@example.com`. Set your own values in your application.
