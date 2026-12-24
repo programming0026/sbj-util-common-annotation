@@ -34,9 +34,12 @@ proyecto se comporten igual sin copiar código de configuración.
 
 > [!IMPORTANT]
 > **Al actualizar a 2.0.2.** Los errores de validación ya no incluyen por defecto el valor rechazado
-> (`rejectedValue`), porque puede ser un dato sensible. Si lo necesitan, actívalo con `@EnableException(includeRejectedValue = true)`.
+> (`rejectedValue`), porque puede ser un dato sensible. Si tus clientes lo necesitan, actívalo con `@EnableException(includeRejectedValue = true)`.
 >
 > La zona horaria por defecto de `@EnableException` y `@EnableJackson` ahora es `UTC`.
+>
+> Los datos de contacto por defecto de `@EnableSwagger` (`contactName`, `contactUrl`, `contactEmail`) ahora son
+> `API Support`, `https://example.com` y `support@example.com`. Indica los tuyos en tu aplicación.
 
 **Coordenadas anteriores.** Las versiones previas se publicaron como `io.github.programming0026:sbj-util-common`
 (2.0.0) y `io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Esos artefactos ya no se actualizan:
@@ -290,7 +293,7 @@ cual es mucho más fácil que escribirlos con las anotaciones de Swagger.
 | `title` | `Title` | Título de la API |
 | `version` | `1.0.0` | Versión de la API |
 | `description` | `Description` | Descripción de la API |
-| `contactName`, `contactUrl`, `contactEmail` | `Work`, `https://work.com`, `work@mail.com` | Datos de contacto |
+| `contactName`, `contactUrl`, `contactEmail` | `API Support`, `https://example.com`, `support@example.com` | Datos de contacto |
 | `folderName` | `swagger-examples` | Carpeta del classpath donde están los archivos de ejemplos |
 
 ### Archivos de ejemplos

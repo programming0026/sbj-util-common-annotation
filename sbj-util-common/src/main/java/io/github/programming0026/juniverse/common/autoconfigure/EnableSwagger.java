@@ -45,21 +45,21 @@ public @interface EnableSwagger {
 	 *
 	 * @return the string
 	 */
-	String contactUrl () default "https://work.com";
+	String contactUrl () default "https://example.com";
 
 	/**
 	 * Contact email.
 	 *
 	 * @return the string
 	 */
-	String contactEmail() default "work@mail.com";
+	String contactEmail() default "support@example.com";
 
 	/**
 	 * Contact name.
 	 *
 	 * @return the string
 	 */
-	String contactName() default  "Work";
+	String contactName() default  "API Support";
 
 	/**
 	 * Folder name.

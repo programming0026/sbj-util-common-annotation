@@ -39,6 +39,9 @@ Requirements: Java 21, Spring Boot 4.x and a Spring MVC (servlet) application.
 >
 > The default time zone of `@EnableException` and `@EnableJackson` is now `UTC` instead of `America/Mexico_City`.
 > To keep the previous one, set `timeZone = "America/Mexico_City"` on each annotation.
+>
+> The default contact data of `@EnableSwagger` (`contactName`, `contactUrl`, `contactEmail`) is now
+> `API Support`, `https://example.com` and `support@example.com`. Set your own values in your application.
 
 **Previous coordinates.** Earlier versions were published as `io.github.programming0026:sbj-util-common` (2.0.0) and
 `io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Those artifacts are not updated any more: use

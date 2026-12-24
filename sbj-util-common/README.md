@@ -34,10 +34,13 @@ configuration code.
 
 > [!IMPORTANT]
 > **Upgrading to 2.0.2.** Validation errors no longer include the rejected value (`rejectedValue`) by default, because
-> it may be sensitive data. If your need it, turn it on with
+> it may be sensitive data. If your clients need it, turn it on with
 > `@EnableException(includeRejectedValue = true)`.
 >
 > The default time zone of `@EnableException` and `@EnableJackson` is now `UTC`.
+>
+> The default contact data of `@EnableSwagger` (`contactName`, `contactUrl`, `contactEmail`) is now
+> `API Support`, `https://example.com` and `support@example.com`. Set your own values in your application.
 
 **Previous coordinates.** Earlier versions were published as `io.github.programming0026:sbj-util-common` (2.0.0) and
 `io.github.programming0026.juniverse.common:sbj-util-common` (1.0.0). Those artifacts are not updated any more: use
@@ -288,7 +291,7 @@ easier than writing them with Swagger annotations.
 | `title` | `Title` | API title |
 | `version` | `1.0.0` | API version |
 | `description` | `Description` | API description |
-| `contactName`, `contactUrl`, `contactEmail` | `Work`, `https://work.com`, `work@mail.com` | Contact data |
+| `contactName`, `contactUrl`, `contactEmail` | `API Support`, `https://example.com`, `support@example.com` | Contact data |
 | `folderName` | `swagger-examples` | Classpath folder where the example files are |
 
 ### Example files
